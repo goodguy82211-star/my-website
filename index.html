@@ -17,7 +17,7 @@
 
     <script>
         (function() {
-            const version = "v20.0-SyncExchangeRatesFix"; 
+            const version = "v21.0-SyncMemberPoints"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -431,6 +431,8 @@
                 <div>
                     <div id="user-name" style="font-weight:800; font-size: 18px; color: var(--text-main); margin-bottom: 5px;">尚未登入 (點我登入 LINE)</div>
                     <div id="user-id" style="font-size: 14px; color: var(--text-muted);">請稍候</div>
+                    <!-- 新增顯示會員點數 -->
+                    <div id="user-points" style="font-size: 14px; color: var(--primary-dark); font-weight: 900; margin-top: 5px;"></div>
                 </div>
             </div>
         </div>
@@ -790,6 +792,12 @@
                     cachedUserOrders = data.orders || []; 
                     if(data.autoReplySwitch) {
                         document.getElementById('auto-reply-switch').checked = (data.autoReplySwitch !== "OFF");
+                    }
+                    
+                    // 🌟 新增：顯示從後台回傳的點數
+                    let pointsEl = document.getElementById('user-points');
+                    if (pointsEl && data.memberPoints !== undefined) {
+                        pointsEl.innerText = "🎁 目前累積點數：" + data.memberPoints + " 點";
                     }
                 });
         }
