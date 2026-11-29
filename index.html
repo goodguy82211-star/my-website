@@ -17,7 +17,7 @@
 
     <script>
         (function() {
-            const version = "v22.0-LineInstock"; 
+            const version = "v22.1-LineInstock-Fix"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -876,6 +876,17 @@
     }
     function closeCartModal() { document.getElementById('cart-modal').classList.remove('active'); }
     
+    // 與 GAS 現貨清單一致：一般商品可同時保留在本次商品與現貨區。
+    function isInstockProduct(p) {
+        const code = String(p.id == null ? '' : p.id).trim().toUpperCase();
+        const name = String(p.name || '').trim();
+        const raw = String(p.stock == null ? '' : p.stock).trim();
+        return /^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(code) && !!name &&
+            !/\[連線\]|【連線】/.test(name) && String(p.price == null ? '' : p.price).trim() !== '' &&
+            Number.isFinite(Number(p.price)) && Number(p.price) > 0 &&
+            (raw === '' || (Number.isFinite(Number(raw)) && Number(raw) >= 1));
+    }
+
     function openGroupModal(groupName, tab) {
         document.getElementById('group-modal-title').innerHTML = `📁 ${groupName}`;
         let groupItems = products.filter(p => {
@@ -883,7 +894,7 @@
             let isLive = p.name.includes('[連線]') || p.name.includes('【連線】');
             let isInstock = p.name.includes('[批貨]') || p.name.includes('【批貨】');
             if (tab === 'live' && !isLive) return false;
-            if (tab === 'instock' && !isInstock) return false;
+            if (tab === 'instock' && !isInstockProduct(p)) return false;
             if (tab === 'current' && (isLive || isInstock)) return false;
             return true;
         });
@@ -1252,7 +1263,7 @@
                 let isLive = p.name.includes('[連線]') || p.name.includes('【連線】');
                 let isInstock = p.name.includes('[批貨]') || p.name.includes('【批貨】');
                 if(tabName === 'live') return isLive;
-                if(tabName === 'instock') return isInstock;
+                if(tabName === 'instock') return isInstockProduct(p);
                 return !isLive && !isInstock;
             });
 
@@ -1963,7 +1974,7 @@
             <div class="tabs-container" style="margin-bottom:25px; justify-content:flex-start;">
                 <button id="admin-inv-tab-all" onclick="switchAdminInvTab('all')" class="tab-btn active" style="background:var(--text-main); color:white; border-color:var(--text-main);">全部商品</button>
                 <button id="admin-inv-tab-current" onclick="switchAdminInvTab('current')" class="tab-btn">本次一般</button>
-                <button id="admin-inv-tab-instock" onclick="switchAdminInvTab('instock')" class="tab-btn">現貨區 [批貨]</button>
+                <button id="admin-inv-tab-instock" onclick="switchAdminInvTab('instock')" class="tab-btn">現貨區（可購買）</button>
                 <button id="admin-inv-tab-live" onclick="switchAdminInvTab('live')" class="tab-btn">連線區 [連線]</button>
                 
                 <input type="text" placeholder="🔍 搜尋商品代碼或名稱..." oninput="searchAdminInv(this.value)" style="flex:2; min-width:250px; margin-bottom:0; border-radius:30px; padding:12px 20px; border:2px solid var(--btn-shadow-pink); font-size:15px;">
@@ -1992,7 +2003,7 @@
             let matchTab = false;
             if (currentAdminInvTab === 'all') matchTab = true;
             else if (currentAdminInvTab === 'live' && isLive) matchTab = true;
-            else if (currentAdminInvTab === 'instock' && isInstock) matchTab = true;
+            else if (currentAdminInvTab === 'instock' && isInstockProduct(p)) matchTab = true;
             else if (currentAdminInvTab === 'current' && !isLive && !isInstock) matchTab = true;
             
             if (!matchTab) return false;
