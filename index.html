@@ -17,7 +17,7 @@
 
     <script>
         (function() {
-            const version = "v22.1-LineInstock-Fix"; 
+            const version = "v22.4-LineMemberBinding"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -444,7 +444,8 @@
             <div style="background: #ffffff; padding: 25px; border-radius: 25px; border: 2px solid var(--btn-shadow-pink); box-shadow: 0 6px 0 var(--btn-shadow-pink);">
                 <h3 style="margin-top: 0; color: var(--text-main); margin-bottom: 10px;">👥 LINE 群組暱稱同步設定</h3>
                 <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px;">💡 請輸入您在代購群組內使用的暱稱，並可自行開關自動通知。</p>
-                <input type="text" id="custom-group-name" placeholder="請輸入您在LINE群組的暱稱">
+                <p id="member-binding-status" style="font-size:14px;color:var(--text-muted);" aria-live="polite">登入後可查詢目前的綁定暱稱。</p>
+                <input type="text" id="custom-group-name" maxlength="120" placeholder="請輸入您在LINE群組的暱稱">
                 
                 <label style="display:flex; align-items:center; gap:8px; margin-bottom: 20px; font-weight:bold; color:var(--text-main); cursor:pointer;">
                     <input type="checkbox" id="auto-reply-switch" style="width:20px; height:20px; margin:0;" checked> 
@@ -591,7 +592,8 @@
     let myCart = [];
     let allUserOrders = []; 
     let cachedUserOrders = []; 
-    let currentUserProfile = { userId: "訪客測試", displayName: "訪客", realName: "訪客" };
+    let currentUserProfile = { userId: "訪客測試", displayName: "訪客", realName: "訪客", groupNickname: "" };
+    let memberBindingReadSeq = 0;
     let selectedPaymentTotal = 0; 
     let pendingCheckoutItems = []; 
     
@@ -792,9 +794,6 @@
                 .then(res => res.json())
                 .then(data => { 
                     cachedUserOrders = data.orders || []; 
-                    if(data.autoReplySwitch) {
-                        document.getElementById('auto-reply-switch').checked = (data.autoReplySwitch !== "OFF");
-                    }
                     
                     // 🌟 新增：顯示從後台回傳的點數
                     let pointsEl = document.getElementById('user-points');
@@ -824,6 +823,7 @@
         if (targetView) targetView.classList.add('active');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if(viewId === 'product') switchProductTab(currentProductTab);
+        if(viewId === 'profile' && currentUserProfile.userId !== '訪客測試') refreshMemberBinding();
     }
     
     function handleCategoryClick(category) {
@@ -974,11 +974,9 @@
                         step2.style.pointerEvents = "auto";
                     }
                     
-                    let savedName = localStorage.getItem("customGroupNickname");
-                    if (savedName) {
-                        document.getElementById('custom-group-name').value = savedName;
-                    }
-                    
+                    currentUserProfile.groupNickname = "";
+                    localStorage.removeItem("customGroupNickname"); // 不再把舊瀏覽器暱稱當成會員資料來源
+                    refreshMemberBinding();
                     fetchUserOrdersBackground(); 
                 });
             } else {
@@ -992,61 +990,67 @@
         loadProducts();
     };
 
-    function saveGroupNickname() {
-        const nick = document.getElementById('custom-group-name').value.trim();
-        if (!nick) return alert("請輸入有效的暱稱！");
-        if (currentUserProfile.userId === "訪客測試" || !currentUserProfile.userId) {
-            return alert("⚠️ 請先點擊大頭照區域登入 LINE！");
-        }
-        
-        const autoReply = document.getElementById('auto-reply-switch').checked ? "ON" : "OFF";
-        localStorage.setItem("customGroupNickname", nick);
-
+    async function memberBindingRequest(action, values = {}) {
+        const accessToken = liff.getAccessToken();
+        if (!accessToken) throw new Error("請重新登入 LINE 後再操作。");
+        const res = await fetch(GAS_URL, {method:"POST", body:JSON.stringify({action, userId:currentUserProfile.userId, accessToken, ...values})});
+        if (!res.ok) throw new Error("會員連線失敗，請稍後重試。");
+        let data;
+        try { data = await res.json(); } catch (_) { throw new Error("會員系統尚未更新或暫時無法連線。"); }
+        if (!data.ok) throw new Error(data.message || "會員操作失敗。");
+        return data;
+    }
+    async function refreshMemberBinding() {
+        const seq = ++memberBindingReadSeq;
+        const uid = currentUserProfile.userId;
+        const statusEl = document.getElementById('member-binding-status');
+        const input = document.getElementById('custom-group-name');
+        const toggle = document.getElementById('auto-reply-switch');
         const saveBtn = document.getElementById('save-profile-btn');
-        let originalText = "💾 儲存並同步";
-        if (saveBtn) {
-            originalText = saveBtn.innerHTML;
-            saveBtn.innerHTML = "⏳ 同步中請稍候...";
-            saveBtn.disabled = true;
+        if (!uid || uid === '訪客測試') return;
+        if (saveBtn.dataset.saving === '1') return;
+        statusEl.innerText = '正在查詢會員綁定資料…';
+        input.disabled = toggle.disabled = saveBtn.disabled = true;
+        try {
+            const data = await memberBindingRequest('getMemberBinding');
+            if (seq !== memberBindingReadSeq || uid !== currentUserProfile.userId) return;
+            currentUserProfile.groupNickname = data.nickname || '';
+            input.value = currentUserProfile.groupNickname;
+            toggle.checked = data.autoReplySwitch !== 'OFF';
+            statusEl.innerText = data.bound ? '✅ 目前綁定暱稱：' + data.nickname : '尚未設定群組暱稱，請輸入後儲存。';
+        } catch (err) {
+            if (seq === memberBindingReadSeq) statusEl.innerText = '無法確認綁定狀態：' + err.message;
+        } finally {
+            if (seq === memberBindingReadSeq) input.disabled = toggle.disabled = saveBtn.disabled = false;
         }
-
-        fetch(GAS_URL, {
-            method: "POST",
-            body: JSON.stringify({
-                action: "updateUserBinding",
-                userId: currentUserProfile.userId,
-                realName: currentUserProfile.realName,
-                displayName: nick,
-                autoReplySwitch: autoReply 
-            })
-        })
-        .then(res => res.text())
-        .then(() => {
-            if (saveBtn) {
-                saveBtn.style.background = "var(--secondary)"; 
-                saveBtn.innerHTML = "✅ 同步成功！";
-                
-                setTimeout(() => {
-                    alert("🎉 綁定成功！汪！\n您的暱稱與設定已完成同步，將為您返回首頁繼續選購～");
-                    showView('home');
-                    
-                    saveBtn.style.background = "var(--text-main)";
-                    saveBtn.innerHTML = originalText;
-                    saveBtn.disabled = false;
-                }, 500);
-            } else {
-                alert("🎉 綁定成功！汪！\n您的暱稱與設定已完成同步，將為您返回首頁繼續選購～");
-                showView('home');
-            }
-        })
-        .catch(err => {
-            console.error("同步失敗:", err);
-            alert("⚠️ 畫面已更新，但同步至後台失敗，請檢查網路。");
-            if (saveBtn) {
-                saveBtn.innerHTML = originalText;
-                saveBtn.disabled = false;
-            }
-        });
+    }
+    async function saveGroupNickname() {
+        const nick = document.getElementById('custom-group-name').value.trim();
+        if (!nick || Array.from(nick).length > 60) return alert('請輸入 1～60 字的有效暱稱！');
+        if (!currentUserProfile.userId || currentUserProfile.userId === '訪客測試') return alert('請先登入 LINE！');
+        const saveBtn = document.getElementById('save-profile-btn');
+        if (saveBtn.disabled) return;
+        const originalText = saveBtn.innerHTML;
+        const input = document.getElementById('custom-group-name');
+        const toggle = document.getElementById('auto-reply-switch');
+        ++memberBindingReadSeq;
+        saveBtn.dataset.saving = '1';
+        saveBtn.disabled = input.disabled = toggle.disabled = true;
+        saveBtn.innerText = '⏳ 同步中請稍候…';
+        try {
+            const data = await memberBindingRequest('updateUserBinding', {displayName:nick, autoReplySwitch:toggle.checked?'ON':'OFF'});
+            currentUserProfile.groupNickname = data.nickname;
+            input.value = data.nickname;
+            document.getElementById('member-binding-status').innerText = '✅ 目前綁定暱稱：' + data.nickname;
+            alert('🎉 綁定成功！您的暱稱與通知設定已同步至官方 LINE。');
+            showView('home');
+        } catch (err) {
+            alert('⚠️ 未能確認同步成功：' + err.message);
+        } finally {
+            saveBtn.dataset.saving = '0';
+            saveBtn.disabled = input.disabled = toggle.disabled = false;
+            saveBtn.innerHTML = originalText;
+        }
     }
 
     function formatImageUrl(url) {
@@ -1512,7 +1516,7 @@
         if (isSubmittingOrder) return; 
 
         isSubmittingOrder = true; 
-        const finalCustomName = localStorage.getItem("customGroupNickname") || "";
+        const finalCustomName = currentUserProfile.groupNickname || "";
         let finalMethod = settings.localDeliveryText || defaultSettings.localDeliveryText;
 
         let btn = document.querySelector("#cart-modal button");
