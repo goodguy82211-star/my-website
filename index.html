@@ -49,7 +49,7 @@
     <script>
         (function() {
             if (document.documentElement.classList.contains("quick-order-mode")) return;
-            const version = "v22.4-LineMemberBinding"; 
+            const version = "v23.4-DateProductCode"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -1819,7 +1819,7 @@
                 <p style="font-size: 14px; color: var(--text-muted); margin: 0 0 20px 0; font-weight:700;">輸入客人暱稱與代碼，系統會自動尋找對應會員並建單。</p>
                 <div style="display:flex; gap:12px; align-items: center; flex-wrap: wrap;">
                     <input type="text" id="fast-user" placeholder="客人社群暱稱" style="flex:2; min-width: 150px; margin-bottom:0;">
-                    <input type="text" id="fast-code" placeholder="商品代碼 (如 A01)" style="flex:1.5; min-width: 120px; margin-bottom:0; text-transform: uppercase; font-weight: 800; color: var(--secondary);">
+                    <input type="text" id="fast-code" placeholder="商品代碼 (如 20261203A001)" style="flex:1.5; min-width: 120px; margin-bottom:0; text-transform: uppercase; font-weight: 800; color: var(--secondary);">
                     <input type="number" id="fast-qty" placeholder="數量" value="1" min="1" style="flex:1; min-width: 80px; margin-bottom:0; text-align:center;">
                     <button onclick="submitFastOrder()" style="background:var(--text-main); color:white; border:none; border-radius:15px; font-weight:800; padding: 15px 25px; cursor: pointer; white-space: nowrap; transition:0.2s; font-family:inherit;">送出 (Enter)</button>
                 </div>
@@ -2431,7 +2431,7 @@
         const code=String(params.get('q')??params.get('quickpick')??params.get('quickorder')??'').trim().toUpperCase();
         const status=$('qo-status'), retry=$('qo-retry'), detail=$('qo-product'), options=$('qo-options'), image=$('qo-image');
         status.hidden=false; status.textContent='正在讀取商品資料…'; retry.hidden=true; detail.hidden=true; options.replaceChildren(); image.hidden=true; image.removeAttribute('src');
-        if(!/^[A-Z]{1,3}\d{1,4}$/.test(code)){status.textContent='商品代碼無效，請使用賣家提供的完整選款網址。';return;}
+        if(!/^(?:\d{8}A\d{3}|[A-Z]{1,3}\d{1,4})$/.test(code)){status.textContent='商品代碼無效，請使用賣家提供的完整選款網址。';return;}
         document.title='小魔丸｜快速選款 '+code;
         const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),20000);
         try {
