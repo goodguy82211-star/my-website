@@ -49,7 +49,7 @@
     <script>
         (function() {
             if (document.documentElement.classList.contains("quick-order-mode")) return;
-            const version = "v23.5-WebCategoryCheckout"; 
+            const version = "v24.4-WebQinfei"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -528,9 +528,10 @@
             <button class="back-btn" onclick="showView('home')" style="margin-bottom:0;">🦴 叼回首頁</button>
         </div>
         
+        <p id="local-delivery-v244" style="font-size:13px;color:var(--text-muted);margin:0 0 8px;"></p><details id="external-shops-v244" style="margin:0 0 20px;color:var(--text-main);"><summary style="cursor:pointer;font-weight:700;">📦 7-11 賣貨便／其他購物方式</summary><div id="external-shop-links-v244" style="display:flex;flex-wrap:wrap;gap:8px;"></div></details>
         <div class="tabs-container">
             <div class="shop-tab-wrap"><button id="tab-btn-current" class="tab-btn active" onclick="handleCategoryClick('current')"><span id="section-title">本次商品</span></button><select class="shop-category-select" id="shop-category-current" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('current',this.value)"><option value="">全部類別</option></select></div>
-            <div class="shop-tab-wrap"><button id="tab-btn-instock" class="tab-btn" onclick="handleCategoryClick('instock')"><span id="instock-section-title">現貨區</span></button><select class="shop-category-select" id="shop-category-instock" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('instock',this.value)"><option value="">全部類別</option></select></div>
+            <div class="shop-tab-wrap"><button id="tab-btn-instock" class="tab-btn" onclick="handleCategoryClick('instock')"><span id="instock-section-title">親飛連線</span></button><select class="shop-category-select" id="shop-category-instock" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('instock',this.value)"><option value="">全部類別</option></select></div>
             <div class="shop-tab-wrap"><button id="tab-btn-live" class="tab-btn" onclick="handleCategoryClick('live')"><span id="live-section-title">連線區</span></button><select class="shop-category-select" id="shop-category-live" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('live',this.value)"><option value="">全部類別</option></select></div>
         </div>
 
@@ -682,7 +683,8 @@
     
     const shopCategoryV235_ = {current:'',instock:'',live:''};
     let activeWebRequestV235_ = null;
-    let currentProductTab = new URLSearchParams(window.location.search).get('tab') === 'instock' ? 'instock' : 'current';
+    let currentProductTab = webTabFromUrl244_(new URLSearchParams(window.location.search).get('tab'));
+    function webTabFromUrl244_(tab){return tab==='qinfei'?'instock':tab==='live'?'live':'current';}
 
     let currentInventoryPage = 1; 
     let currentAdminInvTab = 'all'; 
@@ -692,7 +694,7 @@
         definitions: {
             title: "📖 下單區釋義",
             html: `
-                <p><strong>現貨區：</strong> 自助下單，支付訂金，約2-3天出貨。</p>
+                <p><strong>親飛連線：</strong> 親飛採購商品，依實際採買及到貨進度處理。</p>
                 <p><strong>批發區：</strong> 商品流動快速不保單，自助下單，對帳後狀態為 <span style="color:#ffb5a7;">已付訂金開始追加採買</span> ，追加期請抓2個月。</p>
                 <p><strong>連線區：</strong>親飛連線或小幫手連線期間請『手工製圖』後私訊官方LINE，客服會提供帳號支付訂金，當日客服會更新訂單狀態供查詢， <span style="color:#a3c4bc;">確認買到</span> 會將狀態改為 <em>已採買</em> 。</p>
             `
@@ -734,7 +736,7 @@
         sub: { text: "- Live -", size: "16px", color: "#f09585", font: "inherit" },
         sect: { text: "本次商品", size: "15px", color: "#ffb5a7", font: "inherit" },
         liveSect: { text: "連線快閃", size: "15px", color: "#ffb5a7", font: "inherit" },
-        inStockSect: { text: "現貨專區", size: "15px", color: "#ffb5a7", font: "inherit" },
+        inStockSect: { text: "親飛連線", size: "15px", color: "#ffb5a7", font: "inherit" },
         promo: { text: "✦ 會員專屬：滿 NT$3,000 享國內免運 ✦", size: "15px", color: "#6b5960", bg: "#ffffff", font: "inherit" },
         notice: { text: "🧮 有換算計算機可以參考唷~~", size: "14px", color: "#ffffff", font: "inherit", bg: "#ffb5a7" },
         avatarUrl: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=150&q=80",
@@ -906,8 +908,9 @@
     }
     
     function handleCategoryClick(category) {
-        pendingTargetCategory = category === 'product' ? currentProductTab : category;
-        openGatekeeperModal(); 
+        closeGatekeeperModal();
+        switchProductTab(category==='product'?'current':category);
+        showView('product');
     }
 
     function openGatekeeperModal() {
@@ -955,24 +958,17 @@
     }
     function closeCartModal() { document.getElementById('cart-modal').classList.remove('active'); }
     
-    // 與 GAS 現貨清單一致：一般商品可同時保留在本次商品與現貨區。
-    function isInstockProduct(p) {
-        const code = String(p.id == null ? '' : p.id).trim().toUpperCase();
-        const name = String(p.name || '').trim();
-        const raw = String(p.stock == null ? '' : p.stock).trim();
-        return /^[A-Z0-9][A-Z0-9_-]{0,39}$/.test(code) && !!name &&
-            !/\[連線\]|【連線】/.test(name) && String(p.price == null ? '' : p.price).trim() !== '' &&
-            Number.isFinite(Number(p.price)) && Number(p.price) > 0 &&
-            (raw === '' || (Number.isFinite(Number(raw)) && Number(raw) >= 1));
+    // v24.4：以 B 欄前綴互斥分區；舊 [批貨] 商品留在本次商品，不改名或刪除。
+    function webProductTab244_(p){
+        const name=String(p.name||'').trim();
+        if (/^(?:\[親飛\]|【親飛】)/.test(name)) return 'instock';
+        if (/^(?:\[連線\]|【連線】)/.test(name)) return 'live';
+        return 'current';
     }
-
     function webEscV235_(value) { return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function webSpecsV235_(p){return [...new Set(String(p.colors||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean))];}
     function webCategoryV235_(p){return String(p.category??'').replace(/\s+/g,' ').trim()||'未分類';}
-    function webTabProductsV235_(tab){return products.filter(p=>{
-        const name=String(p.name||''), live=/\[連線\]|【連線】/.test(name), stock=/\[批貨\]|【批貨】/.test(name);
-        return tab==='live'?live:tab==='instock'?isInstockProduct(p):!live&&!stock;
-    });}
+    function webTabProductsV235_(tab){return products.filter(p=>webProductTab244_(p)===tab);}
     function refreshShopCategoriesV235_(){
         for(const tab of ['current','instock','live']){
             const el=document.getElementById('shop-category-'+tab);if(!el)continue;
@@ -988,7 +984,7 @@
     function closeWebVariantV235_(){document.getElementById('web-variant-modal').classList.remove('active');}
     function openWebVariantV235_(p,qty,qtyId,auto){
         const $=id=>document.getElementById(id), img=$('web-variant-image');
-        $('web-variant-code').textContent='No. '+p.id;$('web-variant-title').textContent=String(p.name).replace(/\[連線\]|【連線】|\[批貨\]|【批貨】/g,'').trim();
+        $('web-variant-code').textContent='No. '+p.id;$('web-variant-title').textContent=String(p.name).replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g,'').trim();
         $('web-variant-price').textContent='NT$ '+p.price+'／件 ・ '+qty+' 件';
         img.hidden=true;img.removeAttribute('src');const url=formatImageUrl(p.img);if(p.img&&/^https:\/\//i.test(url)){img.onerror=()=>{img.hidden=true;};img.src=url;img.hidden=false;}
         const choices=$('web-variant-buttons');choices.replaceChildren();
@@ -1010,25 +1006,17 @@
         if(!cartEditableV235_())return false;
         const raw=String(p.stock??'').trim(), total=myCart.filter(i=>String(i.id)===String(p.id)).reduce((a,i)=>a+Number(i.quantity),0);
         if(raw!==''&&Number.isFinite(Number(raw))&&total+qty>Number(raw)){alert('庫存不足！請減少購物車內的購買數量。');return false;}
-        const name=String(p.name).replace(/\[連線\]|【連線】|\[批貨\]|【批貨】/g,'').trim();
+        const name=String(p.name).replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g,'').trim();
         const existing=myCart.find(i=>String(i.id)===String(p.id)&&String(i.spec||'')===spec&&String(i.remark||'')===remark);
         if(existing)existing.quantity+=qty;else myCart.push({...p,name,quantity:qty,spec,remark,selected:true});
         updateCartUI();alert('✅ 已加入 '+qty+' 件「'+name+(spec?'｜'+spec:'')+'」！');return true;
     }
     function openGroupModal(groupName, tab) {
         document.getElementById('group-modal-title').textContent = `📁 ${groupName}`;
-        let groupItems = products.filter(p => {
-            if (p.group !== groupName || (shopCategoryV235_[tab] && webCategoryV235_(p)!==shopCategoryV235_[tab])) return false;
-            let isLive = p.name.includes('[連線]') || p.name.includes('【連線】');
-            let isInstock = p.name.includes('[批貨]') || p.name.includes('【批貨】');
-            if (tab === 'live' && !isLive) return false;
-            if (tab === 'instock' && !isInstockProduct(p)) return false;
-            if (tab === 'current' && (isLive || isInstock)) return false;
-            return true;
-        });
-        
+        let groupItems = webTabProductsV235_(tab).filter(p => p.group === groupName && (!shopCategoryV235_[tab] || webCategoryV235_(p)===shopCategoryV235_[tab]));
+
         let html = groupItems.map(p => {
-            let cleanName = p.name.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】/g, '').trim();
+            let cleanName = p.name.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g, '').trim();
             let maxStockStr = (p.stock === undefined || p.stock === "") ? "" : p.stock;
             let isSoldOut = maxStockStr !== "" && Number(maxStockStr) <= 0;
             
@@ -1216,6 +1204,17 @@
         container.innerHTML = html;
     }
 
+    function renderExternalShops244_(){
+        const box=document.getElementById('external-shop-links-v244'), hint=document.getElementById('local-delivery-v244');
+        if(!box||!hint)return;
+        hint.textContent='官網下單僅支援：'+(settings.localDeliveryText||defaultSettings.localDeliveryText);
+        box.replaceChildren();
+        for(const link of settings.myshipLinks||[]){
+            try{const url=new URL(link.url);if(!['https:','http:'].includes(url.protocol))continue;
+                const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.className='back-btn';a.style.marginBottom='0';a.textContent=link.name||'7-11 賣貨便';box.append(a);
+            }catch(_){}
+        }
+    }
     function applyStyles() {
         document.getElementById('app-body').style.fontFamily = settings.globalFont || defaultSettings.globalFont;
 
@@ -1246,6 +1245,10 @@
         
         safeSet("main-title", settings.main); 
         safeSet("sub-title", settings.sub);
+        safeSet("section-title", settings.sect || defaultSettings.sect);
+        safeSet("instock-section-title", settings.inStockSect || defaultSettings.inStockSect);
+        safeSet("live-section-title", settings.liveSect || defaultSettings.liveSect);
+        renderExternalShops244_();
         
         const promo = document.getElementById("promo-banner-el");
         if(promo) { promo.innerText = settings.promo?.text||""; promo.style.fontSize = settings.promo?.size; promo.style.color = settings.promo?.color; promo.style.background = settings.promo?.bg; promo.style.fontFamily = settings.promo?.font; }
@@ -1277,6 +1280,7 @@
     }
 
     function switchProductTab(tab) {
+        if(!['current','instock','live'].includes(tab))tab='current';
         currentProductTab = tab;
         ['current', 'instock', 'live'].forEach(t => {
             let btn = document.getElementById('tab-btn-' + t), list = document.getElementById('product-list-' + t);
@@ -1296,7 +1300,10 @@
             if (setIdx !== -1) {
                 try { 
                     let savedSettings = JSON.parse(data[setIdx].img);
-                    settings = { ...defaultSettings, ...savedSettings }; 
+                    settings = { ...defaultSettings, ...savedSettings };
+                    // 舊預設名稱只在首次遷移時改成親飛；自訂名稱仍可保存。
+                    if(!savedSettings.qinfeiTabsV244 && (!settings.inStockSect?.text || ['現貨區','現貨專區'].includes(settings.inStockSect.text.trim()))) settings.inStockSect={...defaultSettings.inStockSect,...settings.inStockSect,text:'親飛連線'};
+                    settings.qinfeiTabsV244=true; 
                     if (!settings.summaryBox) settings.summaryBox = defaultSettings.summaryBox; 
                     if (!settings.infoStyles) settings.infoStyles = defaultSettings.infoStyles;
                     if (!settings.exchangeRates) settings.exchangeRates = defaultSettings.exchangeRates;
@@ -1330,9 +1337,9 @@
             const urlParams = new URLSearchParams(window.location.search);
             const addProductId = urlParams.get('add');
             const openGroupName = urlParams.get('group');
-            // LINE 卡片直接進入官網現貨區；一般首頁與分頁仍沿用原本交貨方式選擇。
-            if (urlParams.get('tab') === 'instock') {
-                switchProductTab('instock');
+            // 舊 LINE 現貨網址仍開啟本次商品；親飛專區使用 ?tab=qinfei。
+            if (['instock','current','qinfei','live'].includes(urlParams.get('tab'))) {
+                switchProductTab(webTabFromUrl244_(urlParams.get('tab')));
                 showView('product');
             }
             
@@ -1405,7 +1412,7 @@
             }
             
             standalones.forEach(p => {
-                let cleanName = p.name.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】/g, '').trim();
+                let cleanName = p.name.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g, '').trim();
                 let maxStockStr = (p.stock === undefined || p.stock === "") ? "" : p.stock; 
                 let isSoldOut = maxStockStr !== "" && Number(maxStockStr) <= 0;
                 
@@ -1909,7 +1916,7 @@
                     <strong style="color:var(--text-main);">C. 按鈕與區塊名稱設定</strong><br>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
                         <div>商品分頁[一般]: <input value="${settings.sect.text}" id="sc-t"></div> 
-                        <div>商品分頁[現貨]: <input value="${settings.inStockSect.text}" id="is-t"></div> 
+                        <div>商品分頁[親飛]: <input value="${settings.inStockSect.text}" id="is-t"></div> 
                         <div>商品分頁[連線]: <input value="${settings.liveSect.text}" id="ls-t"></div>
                         <div>活動緞帶文字: <input value="${settings.promo.text}" id="p-t"></div>
                         <div>活動緞帶背景: <input value="${settings.promo.bg}" id="p-bg"></div>
@@ -2058,7 +2065,7 @@
             <div class="tabs-container" style="margin-bottom:25px; justify-content:flex-start;">
                 <button id="admin-inv-tab-all" onclick="switchAdminInvTab('all')" class="tab-btn active" style="background:var(--text-main); color:white; border-color:var(--text-main);">全部商品</button>
                 <button id="admin-inv-tab-current" onclick="switchAdminInvTab('current')" class="tab-btn">本次一般</button>
-                <button id="admin-inv-tab-instock" onclick="switchAdminInvTab('instock')" class="tab-btn">現貨區（可購買）</button>
+                <button id="admin-inv-tab-instock" onclick="switchAdminInvTab('instock')" class="tab-btn">親飛區 [親飛]</button>
                 <button id="admin-inv-tab-live" onclick="switchAdminInvTab('live')" class="tab-btn">連線區 [連線]</button>
                 
                 <input type="text" placeholder="🔍 搜尋商品代碼或名稱..." oninput="searchAdminInv(this.value)" style="flex:2; min-width:250px; margin-bottom:0; border-radius:30px; padding:12px 20px; border:2px solid var(--btn-shadow-pink); font-size:15px;">
@@ -2081,16 +2088,7 @@
         const ITEMS_PER_PAGE = 5;
         
         let filteredProducts = products.filter(p => {
-            let isLive = p.name.includes('[連線]') || p.name.includes('【連線】');
-            let isInstock = p.name.includes('[批貨]') || p.name.includes('【批貨】');
-            
-            let matchTab = false;
-            if (currentAdminInvTab === 'all') matchTab = true;
-            else if (currentAdminInvTab === 'live' && isLive) matchTab = true;
-            else if (currentAdminInvTab === 'instock' && isInstockProduct(p)) matchTab = true;
-            else if (currentAdminInvTab === 'current' && !isLive && !isInstock) matchTab = true;
-            
-            if (!matchTab) return false;
+            if(currentAdminInvTab!=='all' && webProductTab244_(p)!==currentAdminInvTab) return false;
 
             if (adminInvSearchText !== "") {
                 let matchSearch = (p.name || '').toLowerCase().includes(adminInvSearchText) || 
@@ -2219,7 +2217,7 @@
         settings.notice.color = document.getElementById("n-c").value;
         settings.notice.size = document.getElementById("n-s").value;
         
-        settings.sect.text = document.getElementById("sc-t").value; settings.inStockSect.text = document.getElementById("is-t").value; settings.liveSect.text = document.getElementById("ls-t").value;
+        settings.sect.text = document.getElementById("sc-t").value.trim() || "本次商品"; settings.inStockSect.text = document.getElementById("is-t").value.trim() || "親飛連線"; settings.liveSect.text = document.getElementById("ls-t").value.trim() || "連線區"; settings.qinfeiTabsV244=true;
         settings.promo.text = document.getElementById("p-t").value; settings.promo.bg = document.getElementById("p-bg").value;
         
         settings.avatarUrl = document.getElementById("b-url").value; 
@@ -2273,7 +2271,7 @@
             method: "POST", 
             body: JSON.stringify({ action: "updateProduct", data: { id: "_SITE_SETTINGS_", name: "系統設定", price: 0, img: JSON.stringify(settings) } }) 
         })
-        .then(() => alert("✅ 設定已儲存！所有設定包含匯率皆已同步。"))
+        .then(async res => {if(!res.ok||(await res.text()).trim()!=="success")throw Error("後台未確認設定寫入");alert("✅ 設定已儲存！所有設定包含匯率皆已同步。");})
         .catch(() => alert("⚠️ 儲存失敗，請檢查網路連線。"))
         .finally(() => {
             btn.innerText = originalText;
@@ -2395,7 +2393,7 @@
                 products.push({ id: code, name: productName, price: productPrice, img: "", group: "" });
             } else { return; }
         } else {
-            productName = p.name.replace(/[連線]|【連線】|[批貨]|【批貨】/g, '').trim();
+            productName = p.name.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g, '').trim();
             productPrice = p.price;
         }
 
@@ -2446,7 +2444,7 @@
         if (!Array.isArray(data)) throw new Error('商品資料格式異常');
         const matches=data.filter(p=>p && String(p.id).trim().toUpperCase()===code);
         if (matches.length!==1) return {error:matches.length?'商品代碼重複，請聯繫客服確認。':'此商品目前尚未上架或已下架。'};
-        const p=matches[0], name=String(p.name||code).replace(/\[連線\]|【連線】|\[批貨\]|【批貨】/g,'').trim()||code;
+        const p=matches[0], name=String(p.name||code).replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g,'').trim()||code;
         const price=Number(p.price), raw=String(p.stock??'').trim();
         const specs=[...new Set(String(p.colors||'').split(/[,，]/).map(s=>s.trim()).filter(Boolean))];
         const soldOut=raw!==''&&Number.isFinite(Number(raw))&&Number(raw)<1;
