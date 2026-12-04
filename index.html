@@ -528,7 +528,7 @@
             <button class="back-btn" onclick="showView('home')" style="margin-bottom:0;">🦴 叼回首頁</button>
         </div>
         
-        <p id="local-delivery-v244" style="font-size:13px;color:var(--text-muted);margin:0 0 8px;"></p><details id="external-shops-v244" style="margin:0 0 20px;color:var(--text-main);"><summary style="cursor:pointer;font-weight:700;">📦 7-11 賣貨便／其他購物方式</summary><div id="external-shop-links-v244" style="display:flex;flex-wrap:wrap;gap:8px;"></div></details>
+        <details id="external-shops-v244" style="margin:0 0 20px;color:var(--text-main);"><summary style="cursor:pointer;font-weight:700;">📦 7-11 賣貨便／其他購物方式</summary><div id="external-shop-links-v244" style="display:flex;flex-wrap:wrap;gap:8px;"></div></details>
         <div class="tabs-container">
             <div class="shop-tab-wrap"><button id="tab-btn-current" class="tab-btn active" onclick="handleCategoryClick('current')"><span id="section-title">本次商品</span></button><select class="shop-category-select" id="shop-category-current" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('current',this.value)"><option value="">全部類別</option></select></div>
             <div class="shop-tab-wrap"><button id="tab-btn-instock" class="tab-btn" onclick="handleCategoryClick('instock')"><span id="instock-section-title">親飛連線</span></button><select class="shop-category-select" id="shop-category-instock" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('instock',this.value)"><option value="">全部類別</option></select></div>
@@ -1205,9 +1205,8 @@
     }
 
     function renderExternalShops244_(){
-        const box=document.getElementById('external-shop-links-v244'), hint=document.getElementById('local-delivery-v244');
-        if(!box||!hint)return;
-        hint.textContent='官網下單僅支援：'+(settings.localDeliveryText||defaultSettings.localDeliveryText);
+        const box=document.getElementById('external-shop-links-v244');
+        if(!box)return;
         box.replaceChildren();
         for(const link of settings.myshipLinks||[]){
             try{const url=new URL(link.url);if(!['https:','http:'].includes(url.protocol))continue;
