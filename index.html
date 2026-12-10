@@ -597,6 +597,7 @@
             <div style="font-weight:bold; color: var(--text-muted); font-size: 16px;">已勾選結帳：</div>
             <div style="color: var(--primary-dark); font-size: 24px; font-weight: 900;">NT$ <span id="total-amount">0</span></div>
         </div>
+        <p style="font-size:13px;color:#a65e70;line-height:1.6;margin:12px 0 0;">🐾 新訂單請於24小時內完成匯款並向官方 LINE 回報，逾期未付款且未回報將自動取消。</p>
         <button id="checkout-submit-v235" onclick="confirmAndSubmitOrder()" style="width:100%; background:var(--primary); color:white; border:none; padding:15px; margin-top:20px; border-radius: 30px; font-weight: bold; font-size: 16px; transition: 0.2s; cursor: pointer; box-shadow: 0 6px 0 var(--btn-shadow-main); font-family: inherit;">確定送出訂單 🚀</button>
     </div>
 </div>
@@ -708,6 +709,7 @@
                     <li>連線期間確認商品「有貨」後，才會提供匯款資訊，會先收商品一半訂金。</li>
                     <li>非連線期間，會先收商品一半訂金，若沒代為採買到會全額退款，「請抓1-2個月集運到貨」。</li>
                     <li>除零食類商品外，其餘雜貨、扭蛋等商品皆需先支付商品金額 50% 訂金，收到訂金後才會代購。</li>
+                    <li>新訂單請於下單後24小時內完成訂金匯款及官方 LINE「匯款回報」；逾期未付款、未回報的訂單將自動取消。已回報待查帳者不會因此取消。</li>
                 </ol>
             `
         },
@@ -1586,7 +1588,7 @@
         for (let item of selectedItems) {
             let found = cachedUserOrders.some(o => {
                 let orderDate = new Date(o.date.replace(/-/g, '/')); 
-                return o.product === item.name && orderDate >= sevenDaysAgo;
+                return o.status !== '取消' && o.product === item.name && orderDate >= sevenDaysAgo;
             });
             if (found) {
                 hasDuplicate = true;
@@ -1669,15 +1671,16 @@
                 let balance = p - deposit;       
 
                 let depositDisplay = deposit;
-                let balanceDisplay = balance;
+                let balanceDisplay = o.status==='取消' ? 0 : balance;
 
                 let chk = '';
-                if(o.status !== '已付款') { 
+                if(o.status !== '已付款' && o.status !== '取消') { 
                     chk = `<input type="checkbox" class="user-order-chk" value="${o.row}" data-price="${p}" data-deposit="${depositDisplay}" data-balance="${balanceDisplay}" data-status="${o.status}" onchange="calcSelectedTotal()">`; 
                 }
 
                 let sc='#ffffff', tc='var(--text-main)', bc='var(--btn-shadow-pink)';
-                if(o.status==='已斷貨'){ sc='#fffafa'; tc='#f09585'; bc='#fce1d8';}
+                if(o.status==='取消'){ sc='#f1eeee'; tc='#88767a'; bc='#dfd7d7';}
+                else if(o.status==='已斷貨'){ sc='#fffafa'; tc='#f09585'; bc='#fce1d8';}
                 else if(o.status.includes('待查帳')){ sc='#fffbeb'; tc='#d97706'; bc='#fde68a';}
                 else if(o.status==='已出貨' || o.status==='已付款'){ sc='#e2f0ed'; tc='var(--secondary)'; bc='#bce3d8';}
                 else if(o.status==='準備出貨'){ sc='#eef3f8'; tc='#4a5568'; bc='#c6d4e1';}
