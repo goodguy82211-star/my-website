@@ -49,7 +49,7 @@
     <script>
         (function() {
             if (document.documentElement.classList.contains("quick-order-mode")) return;
-            const version = "v24.4-WebQinfei"; 
+            const version = "v24.5-WebCatalog"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -241,6 +241,45 @@
         .tab-btn:hover:not(.active) { transform: translateY(3px); box-shadow: 0 2px 0 var(--btn-shadow-pink); }
 
         .modern-product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 30px; }
+        /* v24.5: I/J 欄雙層商品目錄；只影響商品頁。 */
+        #product-view > .content-wrapper { max-width:1260px; }
+        .shop-layout-v245 { display:grid; grid-template-columns:228px minmax(0,1fr); gap:24px; align-items:start; }
+        .shop-main-v245 { min-width:0; }
+        .catalog-v245 { border:1px solid var(--btn-shadow-pink); background:var(--card-bg); border-radius:22px; overflow:hidden; box-shadow:0 4px 0 var(--btn-shadow-pink); min-width:0; }
+        .catalog-title-v245 { padding:16px; font-weight:800; background:#fbe9ed; color:#87515d; }
+        .catalog-section-v245 { display:block; margin-top:5px; font-size:12px; font-weight:600; color:var(--text-muted); overflow-wrap:anywhere; }
+        .catalog-nav-v245 { padding:8px; max-height:65vh; overflow:auto; overscroll-behavior:contain; }
+        .catalog-row-v245 { width:100%; border:0; background:transparent; color:var(--text-main); font:inherit; font-weight:700; font-size:14px; display:flex; align-items:center; gap:7px; text-align:left; cursor:pointer; border-radius:10px; padding:12px 10px; min-height:44px; box-sizing:border-box; }
+        .catalog-row-v245:hover,.catalog-row-v245:focus-visible { background:#fff0ed; }
+        .catalog-row-v245:focus-visible,.catalog-mobile-v245:focus-visible { outline:2px solid #a65e70; outline-offset:-2px; }
+        .catalog-row-v245[aria-current="true"] { background:#f9e0e5; color:#824657; }
+        .catalog-label-v245 { flex:1; min-width:0; overflow-wrap:anywhere; }
+        .catalog-count-v245 { font-size:12px; font-weight:600; color:var(--text-muted); white-space:nowrap; }
+        .catalog-chevron-v245 { color:#a65e70; flex:0 0 15px; text-align:center; }
+        .catalog-parent-v245 { border-top:1px solid #f5e4e4; }
+        .catalog-children-v245 { margin:0 0 4px 10px; padding-left:8px; border-left:2px solid #f1d5dc; }
+        .catalog-children-v245[hidden] { display:none !important; }
+        .catalog-children-v245 .catalog-row-v245 { font-weight:600; font-size:13px; }
+        .catalog-mobile-v245 { display:none; }
+        .catalog-result-v245 { font-size:13px; color:var(--text-muted); margin:-14px 0 16px; overflow-wrap:anywhere; }
+        @media(max-width:850px) {
+            .shop-layout-v245 { display:flex; flex-direction:column; gap:14px; }
+            .shop-main-v245,.catalog-v245 { width:100%; box-sizing:border-box; }
+            /* 手機保留三大分區在最上方，目錄在分區與商品之間。 */
+            .shop-main-v245 { display:contents; }
+            .shop-main-v245 > .tabs-container { order:0; width:100%; margin-bottom:0; }
+            .catalog-v245 { order:1; }
+            .catalog-result-v245 { order:2; margin:0; width:100%; }
+            .shop-main-v245 > .modern-product-grid { order:3; width:100%; min-width:0; }
+            .catalog-title-v245 { display:none; }
+            .catalog-mobile-v245 { display:flex; width:100%; min-height:48px; gap:8px; align-items:center; text-align:left; cursor:pointer; background:#fbe9ed; color:#87515d; border:0; padding:12px 14px; font:inherit; font-weight:800; }
+            .catalog-v245[data-open="false"] .catalog-nav-v245 { display:none; }
+            .catalog-nav-v245 { max-height:45vh; }
+        }
+        @media (min-width:851px) and (max-width:1100px) {
+            .shop-layout-v245 { grid-template-columns:200px minmax(0,1fr); gap:16px; }
+            .shop-main-v245 .modern-product-grid { grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:18px; }
+        }
         .modern-card { background: var(--card-bg); border-radius: 35px; padding: 15px; border: 2px solid var(--btn-shadow-pink); box-shadow: 0 6px 0 var(--btn-shadow-pink); transition: 0.2s; display: flex; flex-direction: column;}
         .modern-card:hover { transform: translateY(4px); box-shadow: 0 2px 0 var(--btn-shadow-pink); }
         
@@ -529,15 +568,25 @@
         </div>
         
         <details id="external-shops-v244" style="margin:0 0 20px;color:var(--text-main);"><summary style="cursor:pointer;font-weight:700;">📦 7-11 賣貨便／其他購物方式</summary><div id="external-shop-links-v244" style="display:flex;flex-wrap:wrap;gap:8px;"></div></details>
+        <div class="shop-layout-v245">
+          <aside class="catalog-v245" id="catalog-panel-v245" data-open="false" aria-label="商品大小目錄">
+            <div class="catalog-title-v245">🐾 商品目錄<span class="catalog-section-v245" id="catalog-section-v245"></span></div>
+            <button type="button" class="catalog-mobile-v245" id="catalog-toggle-v245" aria-expanded="false" aria-controls="catalog-nav-v245" onclick="toggleCatalogV245_()"><span class="catalog-label-v245" id="catalog-mobile-label-v245">🐾 商品目錄・展開分類</span><span aria-hidden="true" id="catalog-mobile-arrow-v245">⌄</span></button>
+            <nav id="catalog-nav-v245" class="catalog-nav-v245" aria-label="大小目錄"></nav>
+          </aside>
+          <div class="shop-main-v245">
         <div class="tabs-container">
-            <div class="shop-tab-wrap"><button id="tab-btn-current" class="tab-btn active" onclick="handleCategoryClick('current')"><span id="section-title">本次商品</span></button><select class="shop-category-select" id="shop-category-current" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('current',this.value)"><option value="">全部類別</option></select></div>
-            <div class="shop-tab-wrap"><button id="tab-btn-instock" class="tab-btn" onclick="handleCategoryClick('instock')"><span id="instock-section-title">親飛連線</span></button><select class="shop-category-select" id="shop-category-instock" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('instock',this.value)"><option value="">全部類別</option></select></div>
-            <div class="shop-tab-wrap"><button id="tab-btn-live" class="tab-btn" onclick="handleCategoryClick('live')"><span id="live-section-title">連線區</span></button><select class="shop-category-select" id="shop-category-live" aria-label="選擇商品類別" onchange="chooseShopCategoryV235_('live',this.value)"><option value="">全部類別</option></select></div>
+            <div class="shop-tab-wrap"><button id="tab-btn-current" class="tab-btn active" onclick="handleCategoryClick('current')"><span id="section-title">本次商品</span></button><select class="shop-category-select" id="shop-category-current" aria-label="原商品類別（H 欄）" onchange="chooseShopCategoryV235_('current',this.value)"><option value="">全部類別</option></select></div>
+            <div class="shop-tab-wrap"><button id="tab-btn-instock" class="tab-btn" onclick="handleCategoryClick('instock')"><span id="instock-section-title">親飛連線</span></button><select class="shop-category-select" id="shop-category-instock" aria-label="原商品類別（H 欄）" onchange="chooseShopCategoryV235_('instock',this.value)"><option value="">全部類別</option></select></div>
+            <div class="shop-tab-wrap"><button id="tab-btn-live" class="tab-btn" onclick="handleCategoryClick('live')"><span id="live-section-title">連線區</span></button><select class="shop-category-select" id="shop-category-live" aria-label="原商品類別（H 欄）" onchange="chooseShopCategoryV235_('live',this.value)"><option value="">全部類別</option></select></div>
         </div>
 
+        <div class="catalog-result-v245" id="catalog-result-v245" role="status" aria-live="polite"></div>
         <div id="product-list-current" class="modern-product-grid"></div>
         <div id="product-list-instock" class="modern-product-grid" style="display:none;"></div>
         <div id="product-list-live" class="modern-product-grid" style="display:none;"></div>
+          </div>
+        </div>
     </main>
 </div>
 
@@ -683,6 +732,8 @@
     let adminOrderSearch = "";
     
     const shopCategoryV235_ = {current:'',instock:'',live:''};
+    // 各分區獨立記錄目錄；null 表示全部，空字串表示試算表留白。
+    const shopCatalogV245_ = Object.fromEntries(['current','instock','live'].map(t=>[t,{main:null,sub:null,expanded:null}]));
     let activeWebRequestV235_ = null;
     let currentProductTab = webTabFromUrl244_(new URLSearchParams(window.location.search).get('tab'));
     function webTabFromUrl244_(tab){return tab==='qinfei'?'instock':tab==='live'?'live':'current';}
@@ -976,8 +1027,95 @@
             const el=document.getElementById('shop-category-'+tab);if(!el)continue;
             const cats=[...new Set(webTabProductsV235_(tab).map(webCategoryV235_))].sort((a,b)=>a==='未分類'?1:b==='未分類'?-1:a.localeCompare(b,'zh-Hant'));
             if(!cats.includes(shopCategoryV235_[tab]))shopCategoryV235_[tab]='';
-            el.replaceChildren(new Option('全部類別',''),...cats.map(c=>new Option(c,c)));el.value=shopCategoryV235_[tab];
+            el.replaceChildren(new Option('全部原類別',''),...cats.map(c=>new Option(c,c)));el.value=shopCategoryV235_[tab];
         }
+    }
+    // v24.5: I 欄大目錄 / J 欄小目錄。H 欄原篩選、B 欄分區與 F 欄群組維持原邏輯。
+    function catalogTextV245_(value){return String(value??'').trim();}
+    function catalogMainV245_(p){return catalogTextV245_(p.catalogMain);}
+    function catalogSubV245_(p){return catalogTextV245_(p.catalogSub);}
+    function catalogMainLabelV245_(key){return key===''?'（未分類）':key;}
+    function catalogSubLabelV245_(key){return key===''?'（未細分）':key;}
+    function catalogBaseProductsV245_(tab){
+        return webTabProductsV235_(tab).filter(p=>!shopCategoryV235_[tab]||webCategoryV235_(p)===shopCategoryV235_[tab]);
+    }
+    function catalogTreeV245_(tab){
+        const tree=new Map();
+        for(const p of catalogBaseProductsV245_(tab)){
+            const main=catalogMainV245_(p),sub=catalogSubV245_(p);
+            if(!tree.has(main))tree.set(main,{count:0,subs:new Map()});
+            const entry=tree.get(main);entry.count++;entry.subs.set(sub,(entry.subs.get(sub)||0)+1);
+        }
+        // 照試算表首次出現順序顯示，未分類放最後。
+        if(tree.has('')){const blank=tree.get('');tree.delete('');tree.set('',blank);}
+        return tree;
+    }
+    function validateCatalogV245_(tab,tree){
+        const state=shopCatalogV245_[tab];
+        if(state.main!==null&&!tree.has(state.main)){state.main=null;state.sub=null;}
+        if(state.main===null||!tree.get(state.main)?.subs.has(state.sub))state.sub=null;
+        if(state.expanded!==null&&!tree.has(state.expanded))state.expanded=null;
+    }
+    function catalogVisibleProductsV245_(tab){
+        const state=shopCatalogV245_[tab];
+        return catalogBaseProductsV245_(tab).filter(p=>(state.main===null||catalogMainV245_(p)===state.main)&&(state.sub===null||catalogSubV245_(p)===state.sub));
+    }
+    function setCatalogOpenV245_(open){
+        const panel=document.getElementById('catalog-panel-v245'),toggle=document.getElementById('catalog-toggle-v245');
+        if(!panel||!toggle)return;
+        panel.dataset.open=String(open);toggle.setAttribute('aria-expanded',String(open));
+        document.getElementById('catalog-mobile-arrow-v245').textContent=open?'⌃':'⌄';
+    }
+    function toggleCatalogV245_(){setCatalogOpenV245_(document.getElementById('catalog-panel-v245').dataset.open!=='true');}
+    function chooseCatalogV245_(tab,main,sub=null,kind='sub'){
+        if(tab!==currentProductTab)return;
+        const state=shopCatalogV245_[tab];
+        if(main===null){state.main=null;state.sub=null;state.expanded=null;shopCategoryV235_[tab]='';}
+        else if(kind==='parent'){
+            const wasOpen=state.expanded===main&&state.main===main&&state.sub===null;
+            state.main=main;state.sub=null;state.expanded=wasOpen?null:main;
+        }else{state.main=main;state.sub=sub;state.expanded=main;}
+        renderStore();
+        if(kind!=='parent'&&window.matchMedia('(max-width:850px)').matches)setCatalogOpenV245_(false);
+    }
+    function renderCatalogV245_(tab=currentProductTab){
+        const nav=document.getElementById('catalog-nav-v245');if(!nav)return;
+        const tree=catalogTreeV245_(tab);validateCatalogV245_(tab,tree);
+        const state=shopCatalogV245_[tab];
+        const tabTitle=document.querySelector('#tab-btn-'+tab+' span')?.textContent||({current:'現貨區',instock:'親飛連線',live:'連線快閃'}[tab]);
+        const selection=state.main===null?'全部商品':catalogMainLabelV245_(state.main)+(state.sub===null?'':' › '+catalogSubLabelV245_(state.sub));
+        document.getElementById('catalog-section-v245').textContent=tabTitle;
+        document.getElementById('catalog-mobile-label-v245').textContent='🐾 商品目錄｜'+selection;
+        document.getElementById('catalog-result-v245').textContent=tabTitle+' ｜ '+selection+(shopCategoryV235_[tab]?' ｜ 原類別：'+shopCategoryV235_[tab]:'')+' ｜ '+catalogVisibleProductsV245_(tab).length+' 項商品';
+        const focusKey=nav.contains(document.activeElement)?document.activeElement.dataset.catalogKey:null;
+        const fragment=document.createDocumentFragment();
+        function row(label,count,active,handler,key,expand=null,controls=null){
+            const b=document.createElement('button');b.type='button';b.className='catalog-row-v245';b.dataset.catalogKey=key;
+            if(active)b.setAttribute('aria-current','true');
+            const name=document.createElement('span');name.className='catalog-label-v245';name.textContent=label;
+            const n=document.createElement('span');n.className='catalog-count-v245';n.textContent=String(count);b.append(name,n);
+            if(expand!==null){b.setAttribute('aria-expanded',String(expand));b.setAttribute('aria-controls',controls);const arrow=document.createElement('span');arrow.className='catalog-chevron-v245';arrow.setAttribute('aria-hidden','true');arrow.textContent=expand?'⌃':'⌄';b.append(arrow);}
+            b.addEventListener('click',handler);return b;
+        }
+        const allCount=catalogBaseProductsV245_(tab).length;
+        fragment.append(row('全部商品',allCount,state.main===null,()=>chooseCatalogV245_(tab,null,null,'all'),'all'));
+        let index=0;
+        for(const [main,entry] of tree){
+            const block=document.createElement('div');block.className='catalog-parent-v245';
+            const hasChildren=[...entry.subs.keys()].some(s=>s!=='');
+            const expanded=hasChildren&&state.expanded===main;
+            const childId='catalog-children-v245-'+index++;
+            block.append(row(catalogMainLabelV245_(main),entry.count,state.main===main&&state.sub===null,()=>chooseCatalogV245_(tab,main,null,hasChildren?'parent':'sub'),JSON.stringify(['parent',main]),hasChildren?expanded:null,childId));
+            if(hasChildren){
+                const children=document.createElement('div');children.className='catalog-children-v245';children.id=childId;children.hidden=!expanded;
+                const subs=[...entry.subs.entries()].sort((a,b)=>Number(a[0]==='')-Number(b[0]===''));
+                for(const [sub,count] of subs)children.append(row(catalogSubLabelV245_(sub),count,state.main===main&&state.sub===sub,()=>chooseCatalogV245_(tab,main,sub),JSON.stringify(['sub',main,sub])));
+                block.append(children);
+            }
+            fragment.append(block);
+        }
+        nav.replaceChildren(fragment);
+        if(focusKey!==null){const focus=[...nav.querySelectorAll('button')].find(b=>b.dataset.catalogKey===focusKey&&!b.closest('[hidden]'));if(focus)focus.focus({preventScroll:true});}
     }
     function chooseShopCategoryV235_(tab,value){
         shopCategoryV235_[tab]=value;renderStore();
@@ -1015,7 +1153,7 @@
     }
     function openGroupModal(groupName, tab) {
         document.getElementById('group-modal-title').textContent = `📁 ${groupName}`;
-        let groupItems = webTabProductsV235_(tab).filter(p => p.group === groupName && (!shopCategoryV235_[tab] || webCategoryV235_(p)===shopCategoryV235_[tab]));
+        let groupItems = catalogVisibleProductsV245_(tab).filter(p => p.group === groupName);
 
         let html = groupItems.map(p => {
             let cleanName = p.name.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g, '').trim();
@@ -1282,6 +1420,7 @@
 
     function switchProductTab(tab) {
         if(!['current','instock','live'].includes(tab))tab='current';
+        if(currentProductTab!==tab)setCatalogOpenV245_(false);
         currentProductTab = tab;
         ['current', 'instock', 'live'].forEach(t => {
             let btn = document.getElementById('tab-btn-' + t), list = document.getElementById('product-list-' + t);
@@ -1291,6 +1430,7 @@
             }
             if(list) list.style.display = t === tab ? 'grid' : 'none';
         });
+        renderCatalogV245_(tab);
     }
 
     function loadProducts() { 
@@ -1384,8 +1524,9 @@
 
     function renderStore() {
         refreshShopCategoriesV235_();
+        for(const tab of ['current','instock','live'])validateCatalogV245_(tab,catalogTreeV245_(tab));
         function buildTabHtml(tabName) {
-            let filtered = webTabProductsV235_(tabName).filter(p=>!shopCategoryV235_[tabName]||webCategoryV235_(p)===shopCategoryV235_[tabName]);
+            let filtered = catalogVisibleProductsV245_(tabName);
 
             let groups = Object.create(null);
             let standalones = [];
@@ -1444,6 +1585,7 @@
         document.getElementById('product-list-current').innerHTML = buildTabHtml('current');
         document.getElementById('product-list-instock').innerHTML = buildTabHtml('instock');
         document.getElementById('product-list-live').innerHTML = buildTabHtml('live');
+        renderCatalogV245_();
     }
 
     function addToCart(id, qtyId, isFromModal = false, stockLimitStr = "") {
