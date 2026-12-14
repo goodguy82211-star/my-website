@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.4">
+<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.5">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -49,7 +49,7 @@
     <script>
         (function() {
             if (document.documentElement.classList.contains("quick-order-mode")) return;
-            const version = "v24.5.4-WebImageAutoRetry"; 
+            const version = "v24.5.5-WebAdminLineUpload"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -715,7 +715,7 @@
     // ⚠️⚠️⚠️ 警告：請務必替換為您自己的 GAS URL ⚠️⚠️⚠️
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxjeKY2LuG_z2NxPdYsnGf8OF8JIy6LqxpHuYTd-rjVZ8Wj5spuU07N8UsZzoCeWbuE/exec";
     
-    let imageRelaySecretV2441_ = ""; // 僅在本次頁面記憶，不寫入原始碼或網址。
+    // v24.5.5：圖片上傳使用已登入的 LIFF token，不另外儲存代傳驗證碼。
     
     let products = [];
     let myCart = [];
@@ -900,18 +900,18 @@
         if(!targetInput){alert('找不到對應的輸入框！');fileInput.value='';return;}
         if(targetInput.disabled){fileInput.value='';return;}
         const originalValue=targetInput.value;
-        let secret=imageRelaySecretV2441_||prompt('請輸入標價工具原本的 GAS 圖片代傳驗證碼（非 Google OCR 金鑰）');
-        if(!secret||!secret.trim()){fileInput.value='';return;}
-        secret=secret.trim();targetInput.value='⏳ 上傳中請稍候...';targetInput.disabled=true;
+        let token='';try{if(liff.isLoggedIn())token=liff.getAccessToken()||'';}catch(_){}
+        if(!token){fileInput.value='';alert('請先至會員頁登入管理員的 LINE 帳號，再回到管理後台上傳照片。登入後不必輸入圖片代傳驗證碼。');showView('profile');return;}
+        targetInput.value='⏳ 上傳中請稍候...';targetInput.disabled=true;
         try{
             if(file.size>5*1024*1024)throw Error('圖片超過 5MB，請先縮小後再上傳');
             const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(Error('無法讀取圖片'));reader.readAsDataURL(file);});
-            const response=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'imageRelayAssetV25121',relaySecret:secret,image:data})});
+            const response=await fetch(GAS_URL,{method:'POST',body:JSON.stringify({action:'imageRelayAssetV25121',accessToken:token,image:data})});
             if(!response.ok)throw Error('GAS 連線失敗');const result=await response.json();
             if(!result.ok||!/^https:\/\/(?:res\.cloudinary\.com|i\.ibb\.co)\//i.test(result.url||'')){
-                if(result.kind==='auth')imageRelaySecretV2441_='';throw Error(result.message||'圖片上傳失敗');
+                throw Error(result.message||'圖片上傳失敗');
             }
-            imageRelaySecretV2441_=secret;targetInput.value=result.url;
+            targetInput.value=result.url;
         }catch(error){targetInput.value=originalValue;alert('圖片上傳未完成：'+error.message);}
         finally{targetInput.disabled=false;fileInput.value='';}
     }
