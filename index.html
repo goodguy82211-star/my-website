@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-image-version="24.5.3" data-app-version="24.5.3">
+<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.4">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -49,7 +49,7 @@
     <script>
         (function() {
             if (document.documentElement.classList.contains("quick-order-mode")) return;
-            const version = "v24.5.3-WebImageRetry"; 
+            const version = "v24.5.4-WebImageAutoRetry"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -285,9 +285,6 @@
         
         .modern-img-box { width: 100%; padding-top: 100%; border-radius: 25px; overflow: hidden; position: relative; margin-bottom: 15px; background: #fdf5f5; }
         .modern-img-box img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
-        /* 雙圖床人工切換：圖片雖載入成功但內容殘缺時，客人可立即查看另一份。 */
-        .image-switch-v2452 { position:absolute;right:9px;bottom:9px;z-index:5;border:1px solid #e9c7c4;border-radius:18px;background:rgba(255,255,255,.95);color:#704951;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 2px 7px #0002; }
-        .image-switch-v2452:focus-visible {outline:2px solid #a65e70;outline-offset:2px;}
 
         
         .modern-card-title { font-size: 17px; font-weight: 700; margin: 0 0 8px 0; color: var(--text-main); }
@@ -1327,7 +1324,7 @@
         const validBackup=b&&d&&b!==d&&['i.ibb.co','res.cloudinary.com'].includes(productImageHostV2441_(b))&&['i.ibb.co','res.cloudinary.com'].includes(productImageHostV2441_(d))&&productImageHostV2441_(b)!==productImageHostV2441_(d);
         const pair=validBackup?(productImageHostV2441_(b)==='res.cloudinary.com'?[b,d]:[d,b]):[d];return pair.filter(Boolean);
     }
-    // v24.5.3：保留雙圖床優先順序，支援單圖床重新讀取、失敗時有限次換圖。
+    // v24.5.4：移除客戶端照片操作按鈕，保留背景雙圖床切換及有限次自動重試。
     // 對已回報半張圖的兩件商品，首次顯示即略過舊圖片快取；不改商品資料。
     const productImageSessionV2453_=String(Date.now());
     function productImageKnownIssueV2453_(p){
@@ -1343,28 +1340,6 @@
     function productImageListV2453_(im){
         try{const a=JSON.parse(im.dataset.imageSources||'[]');return Array.isArray(a)?a.filter(Boolean):[];}catch(e){return [];}
     }
-    function productImageSwitchButtonV2452_(im){
-        const box=im.closest('.modern-img-box');
-        if(!box)return;
-        const sources=productImageListV2453_(im);
-        let btn=box.querySelector('.image-switch-v2452');
-        if(!sources.length){if(btn)btn.remove();return;}
-        if(!btn){
-            btn=document.createElement('button');btn.type='button';btn.className='image-switch-v2452';
-            btn.addEventListener('click',function(e){
-                e.preventDefault();e.stopPropagation();
-                const list=productImageListV2453_(im);if(!list.length)return;
-                const current=Number(im.dataset.imageIndex)||0;
-                const next=im.dataset.imageFinal==='1'?0:(current+1)%list.length;
-                im.dataset.imageTried='';im.dataset.imageToken=String(Date.now());
-                productImageAttemptV2453_(im,next,true);
-            });
-            box.appendChild(btn);
-        }
-        btn.textContent=im.dataset.imageFinal==='1'?'↻ 重試照片':sources.length>1?'🔄 切換照片':'↻ 重讀照片';
-        btn.title=sources.length>1?'照片顯示不完整？切換另一圖床並重新讀取':'照片顯示不完整？略過舊快取重新讀取';
-        btn.setAttribute('aria-label',btn.title);
-    }
     function productImageAttemptV2453_(im,index,fresh){
         const sources=productImageListV2453_(im),src=sources[index];if(!src)return false;
         const url=fresh?productImageFreshV2453_(src,im.dataset.imageToken):src;
@@ -1372,7 +1347,7 @@
         if(tried.includes(key))return false;
         tried.push(key);im.dataset.imageTried=tried.join(',');im.dataset.imageIndex=String(index);
         im.dataset.imageFinal='0';im.alt='商品照片';im.src=url;
-        productImageSwitchButtonV2452_(im);return true;
+        return true;
     }
     function productImageFailedV2441_(im){
         if(im.dataset.imageFinal==='1')return;
@@ -1382,11 +1357,9 @@
         for(let n=0;n<sources.length;n++)if(productImageAttemptV2453_(im,(current+n)%sources.length,true))return;
         for(let n=0;n<sources.length;n++)if(productImageAttemptV2453_(im,(current+n)%sources.length,false))return;
         im.dataset.imageFinal='1';im.alt='照片暫時無法顯示';im.src=productImagePlaceholderV2441_;
-        productImageSwitchButtonV2452_(im);
     }
     function productImageLoadedV2441_(im){
         if(im.dataset.imageFinal!=='1'&&productImageHostV2441_(im.currentSrc||im.src)==='i.ibb.co'&&im.naturalWidth>0&&im.naturalHeight>0&&im.naturalWidth<=200&&im.naturalHeight<=200){productImageFailedV2441_(im);return;}
-        productImageSwitchButtonV2452_(im);
     }
     function productImageInitialV2453_(p){
         const sources=productImageSourcesV2441_(p),first=sources[0]||'';
