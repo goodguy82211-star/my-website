@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.5">
+<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.6">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -14,6 +14,7 @@
         (function(){
             const p = new URLSearchParams(location.search);
             if (p.has('q') || p.has('quickpick') || p.has('quickorder')) document.documentElement.classList.add('quick-order-mode');
+            else if (p.get('wall') === 'qinfei' || p.get('mode') === 'qinfeiWall') document.documentElement.classList.add('qinfei-wall-mode');
         })();
     </script>
     <style>
@@ -38,6 +39,45 @@
         #qo-status { white-space:pre-line; line-height:1.7; color:#704951; font-size:16px; padding:10px 0; }
         #qo-retry { display:block; width:100%; border:0; background:#ad697c; color:white; padding:13px; border-radius:12px; font:inherit; cursor:pointer; }
         .qo-home { display:block; color:#88515f; text-align:center; text-decoration:underline; margin:22px 0; font-size:14px; }
+        /* v24.5.6：親飛限定即時商品牆（僅於 ?wall=qinfei 啟動，不影響一般官網） */
+        #qinfei-wall-page { display:none; }
+        html.qinfei-wall-mode body > :not(#qinfei-wall-page):not(script):not(style) { display:none !important; }
+        html.qinfei-wall-mode #qinfei-wall-page { display:block; min-height:100vh; box-sizing:border-box; padding:0 0 48px; background:radial-gradient(circle at 12% 4%,#f8dce5 0%,transparent 35%),linear-gradient(160deg,#fff9f5,#fcecef); color:#6b5960; font-family:'Nunito','M PLUS Rounded 1c',-apple-system,BlinkMacSystemFont,"Microsoft JhengHei",sans-serif; }
+        #qinfei-wall-page * { box-sizing:border-box; }
+        .qw-header { position:sticky; top:0; z-index:40; background:rgba(255,249,245,.96); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:2px dashed #f3cfd7; padding:12px 14px 10px; }
+        .qw-head-inner { max-width:960px; margin:auto; }
+        .qw-top-row { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+        .qw-title { font-size:18px; font-weight:900; color:#8f4f61; margin:0; }
+        .qw-pill { font-size:12px; font-weight:800; padding:5px 10px; border-radius:999px; background:#e8f6ee; color:#1f6f4a; border:1px solid #bfe3cf; }
+        .qw-pill.paused { background:#fff3dc; color:#9c6216; border-color:#f2d49b; }
+        .qw-search-row { display:flex; gap:8px; margin-top:8px; align-items:center; }
+        .qw-search-row input { flex:1; min-width:0; margin:0 !important; padding:9px 13px !important; border-radius:999px !important; border:1.5px solid #ecc6cf !important; font-size:14px !important; background:#fff !important; color:#6b5960 !important; }
+        .qw-refresh-btn { border:1.5px solid #ecc6cf; background:#fff; color:#8f4f61; border-radius:999px; padding:8px 13px; font-weight:800; font-size:13px; cursor:pointer; white-space:nowrap; font-family:inherit; }
+        .qw-sub { font-size:12px; color:#8c747c; margin:6px 0 0; line-height:1.45; }
+        .qw-new-pill { position:fixed; top:112px; left:50%; transform:translateX(-50%); z-index:50; border:0; border-radius:999px; background:#a65e70; color:#fff; font-weight:800; font-size:14px; padding:10px 18px; box-shadow:0 8px 24px rgba(166,94,112,.38); cursor:pointer; font-family:inherit; }
+        .qw-new-pill[hidden],#qw-spec-modal[hidden] { display:none !important; }
+        .qw-body { max-width:960px; margin:14px auto 0; padding:0 12px; }
+        .qw-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+        @media(min-width:680px){ .qw-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; } }
+        @media(min-width:920px){ .qw-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+        .qw-card { background:#fff; border:2px solid #f5d8df; border-radius:20px; padding:10px; box-shadow:0 5px 0 #f5d8df; display:flex; flex-direction:column; position:relative; }
+        .qw-card.is-new { border-color:#d96c87; box-shadow:0 5px 0 #f0b8c5; }
+        .qw-img-wrap { width:100%; padding-top:100%; position:relative; border-radius:14px; overflow:hidden; background:#fff5f3; margin-bottom:9px; }
+        .qw-img-wrap img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+        .qw-badge { position:absolute; top:8px; left:8px; z-index:2; font-size:11px; font-weight:900; padding:4px 9px; border-radius:999px; background:rgba(255,255,255,.94); color:#9b5367; }
+        .qw-badge.new { background:#d6456b; color:#fff; }
+        .qw-code { font-size:11px; font-weight:800; color:#9a7b83; letter-spacing:.5px; }
+        .qw-name { font-size:14px; font-weight:800; color:#5e4950; margin:3px 0 6px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+        .qw-price { font-size:17px; font-weight:900; color:#a65e70; margin:0 0 9px; }
+        .qw-buy-btn { margin-top:auto; display:block; width:100%; text-align:center; text-decoration:none; border:0; border-radius:13px; padding:10px 8px; font:inherit; font-size:14px; font-weight:900; cursor:pointer; background:#a65e70; color:#fff; }
+        .qw-buy-btn.multi { background:#3a8a78; }
+        .qw-buy-btn.soldout { background:#ddd5d7; color:#8b7b80; cursor:not-allowed; }
+        .qw-spec-overlay { position:fixed; inset:0; z-index:90; background:rgba(70,45,52,.58); backdrop-filter:blur(4px); display:flex; align-items:flex-end; justify-content:center; padding:14px; }
+        @media(min-width:600px){ .qw-spec-overlay { align-items:center; } }
+        .qw-spec-box { width:100%; max-width:440px; max-height:86vh; overflow-y:auto; background:#fffdfb; border-radius:24px; padding:18px; border:3px solid #f1ccd5; position:relative; }
+        .qw-qty-bar { display:flex; align-items:center; gap:8px; margin:10px 0 12px; }
+        .qw-qty-chip { flex:1; border:1.5px solid #e6bcc7; background:#fff; color:#75434f; border-radius:10px; padding:8px; font-weight:800; cursor:pointer; font-family:inherit; }
+        .qw-qty-chip.active { background:#a65e70; border-color:#a65e70; color:#fff; }
     </style>
 
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -48,8 +88,8 @@
 
     <script>
         (function() {
-            if (document.documentElement.classList.contains("quick-order-mode")) return;
-            const version = "v24.5.5-WebAdminLineUpload"; 
+            if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode")) return;
+            const version = "v24.5.6-QinfeiLiveWall"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -426,6 +466,46 @@
       </div>
     </section>
     <a class="qo-home" href="./">返回小魔丸官方網站</a>
+  </div>
+</main>
+
+<!-- v24.5.6：親飛限定即時商品牆（固定 QR Code 入口：?wall=qinfei） -->
+<main id="qinfei-wall-page" aria-label="小魔丸親飛即時商品牆">
+  <header class="qw-header">
+    <div class="qw-head-inner">
+      <div class="qw-top-row">
+        <h1 class="qw-title">🌸 小魔丸・親飛即時商品牆</h1>
+        <span id="qw-live-pill" class="qw-pill">🟢 即時連線中</span>
+      </div>
+      <div class="qw-search-row">
+        <input id="qw-search" type="search" placeholder="🔍 搜尋親飛商品名稱或代碼…">
+        <button id="qw-refresh-btn" class="qw-refresh-btn" type="button">🔄 立即更新</button>
+      </div>
+      <p id="qw-sub" class="qw-sub">只顯示「親飛」商品・新品每 5 秒自動出現・點 +1 直進 LINE 按送出即可建單</p>
+    </div>
+  </header>
+  <button id="qw-new-pill" class="qw-new-pill" type="button" hidden>✨ 有新親飛商品上架，點此查看 ↑</button>
+  <section class="qw-body">
+    <div id="qw-status" style="text-align:center;padding:28px 12px;font-weight:800;color:#8c747c;">正在載入親飛即時商品牆…</div>
+    <div id="qw-grid" class="qw-grid"></div>
+    <a class="qo-home" href="./?tab=qinfei">前往小魔丸官網（親飛連線區）</a>
+  </section>
+  <div id="qw-spec-modal" class="qw-spec-overlay" hidden>
+    <div class="qw-spec-box">
+      <button id="qw-spec-close" type="button" aria-label="關閉選款視窗" style="position:absolute;top:12px;right:14px;border:0;background:none;font-size:26px;color:#8c747c;cursor:pointer;">×</button>
+      <img id="qw-spec-img" class="qo-pic" alt="商品照片" style="max-height:220px;" hidden>
+      <div id="qw-spec-code" class="qw-code"></div>
+      <h2 id="qw-spec-name" style="margin:4px 0 6px;font-size:19px;color:#5e4950;"></h2>
+      <div id="qw-spec-price" class="qw-price"></div>
+      <div class="qw-qty-bar">
+        <span style="font-size:13px;font-weight:800;color:#75434f;">數量：</span>
+        <button type="button" class="qw-qty-chip active" data-qty="1">+1</button>
+        <button type="button" class="qw-qty-chip" data-qty="2">+2</button>
+        <button type="button" class="qw-qty-chip" data-qty="3">+3</button>
+      </div>
+      <div id="qw-spec-list" style="display:grid;gap:9px;"></div>
+      <p class="qo-hint">點擊款式會直接帶入官方 LINE 預填指令，按下傳送即完成建單（免費即時回覆確認）。</p>
+    </div>
   </div>
 </main>
 
@@ -1195,7 +1275,7 @@
     }
 
     window.onload = function() {
-        if (document.documentElement.classList.contains("quick-order-mode")) return;
+        if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode")) return;
         applyStyles();
 
         liff.init({ liffId: "2010605445-uN1Lgzz8" }).then(() => {
@@ -2684,6 +2764,186 @@
             document.getElementById('qo-retry').addEventListener('click',loadQuickOrder_);
             loadQuickOrder_();
         },{once:true});
+    }
+
+    // v24.5.6：親飛限定即時商品牆（僅於 ?wall=qinfei 啟動；每 5 秒快取版本號輪詢、防畫面跳動、切背景省電）
+    if (document.documentElement.classList.contains('qinfei-wall-mode')) {
+        document.addEventListener('DOMContentLoaded', () => {
+            const $ = id => document.getElementById(id);
+            const POLL_MS = 5000;
+            let wallVersion = '', wallItems = [], pendingItems = null, wallTimer = null, wallFetching = false;
+            let knownCodes = new Set(), highlightUntil = new Map(), activeSpecItem = null, activeQty = 1;
+            let initialLoaded = false, fallbackMode = false;
+
+            document.title = '小魔丸｜親飛即時商品牆 🌸';
+            function wallLineUrl(code, qty, spec) {
+                return 'https://line.me/R/oaMessage/' + encodeURIComponent(QUICK_ORDER_OA_ID) + '/?' + encodeURIComponent(code + ' +' + qty + (spec ? ' ' + spec : ''));
+            }
+            function setPill(text, paused = false) {
+                const p = $('qw-live-pill');
+                if (!p) return;
+                p.textContent = text;
+                p.classList.toggle('paused', paused);
+            }
+            function normalizeFallback(list) {
+                const out = [], seen = new Set();
+                for (let i = list.length - 1; i >= 0; i--) {
+                    const p = list[i];
+                    if (!p || !p.id || p.id === '_SITE_SETTINGS_') continue;
+                    const rawName = String(p.name || '').trim();
+                    if (!rawName.includes('親飛')) continue;
+                    const code = String(p.id).trim().toUpperCase();
+                    if (seen.has(code)) continue;
+                    seen.add(code);
+                    const price = Number(p.price);
+                    if (!Number.isFinite(price) || price <= 0) continue;
+                    const rawStock = String(p.stock ?? '').trim();
+                    out.push({
+                        id: code,
+                        name: rawName.replace(/\[連線\]|【連線】|\[批貨\]|【批貨】|\[親飛\]|【親飛】/g, '').trim() || code,
+                        price,
+                        img: String(p.img || ''),
+                        imgBackup: String(p.imgBackup || ''),
+                        opts: [...new Set(String(p.colors || '').split(/[,，]/).map(s => s.trim()).filter(Boolean))],
+                        status: rawStock !== '' && Number.isFinite(Number(rawStock)) && Number(rawStock) <= 0 ? 'soldout' : 'open'
+                    });
+                }
+                return out;
+            }
+            function renderWall() {
+                const q = $('qw-search').value.trim().toLowerCase(), now = Date.now();
+                const filtered = wallItems.filter(x => !q || x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q));
+                $('qw-status').style.display = filtered.length ? 'none' : 'block';
+                if (!filtered.length) {
+                    $('qw-status').textContent = wallItems.length ? '找不到符合條件的親飛商品' : '目前尚無「親飛」上架商品，賣家開播上架後 5 秒內會自動出現！';
+                }
+                $('qw-grid').innerHTML = filtered.map(item => {
+                    const isNew = (highlightUntil.get(item.id) || 0) > now;
+                    const soldOut = item.status === 'soldout';
+                    const multi = Array.isArray(item.opts) && item.opts.length > 1;
+                    const singleSpec = Array.isArray(item.opts) && item.opts.length === 1 ? item.opts[0] : '';
+                    const btn = soldOut
+                        ? `<button class="qw-buy-btn soldout" disabled>已售完</button>`
+                        : multi
+                            ? `<button class="qw-buy-btn multi" type="button" data-open-spec="${webEscV235_(item.id)}">🎀 選款 +1（${item.opts.length} 款）</button>`
+                            : `<a class="qw-buy-btn" href="${webEscV235_(wallLineUrl(item.id, 1, singleSpec))}">⚡ 立即 +1</a>`;
+                    return `<article class="qw-card${isNew ? ' is-new' : ''}">
+                        <div class="qw-img-wrap">
+                            <span class="qw-badge${isNew ? ' new' : ''}">${isNew ? '✨ NEW' : '🌸 親飛'}</span>
+                            <img ${productImageAttrsV2441_(item)}>
+                        </div>
+                        <div class="qw-code">No. ${webEscV235_(item.id)}</div>
+                        <h2 class="qw-name">${webEscV235_(item.name)}</h2>
+                        <div class="qw-price">NT$ ${Number(item.price).toLocaleString('en-US')}</div>
+                        ${btn}
+                    </article>`;
+                }).join('');
+            }
+            function renderSpecChoices() {
+                if (!activeSpecItem) return;
+                const box = $('qw-spec-list');
+                box.replaceChildren();
+                activeSpecItem.opts.forEach(spec => {
+                    const a = document.createElement('a');
+                    a.className = 'qo-choice';
+                    a.href = wallLineUrl(activeSpecItem.id, activeQty, spec);
+                    const icon = document.createElement('span'); icon.textContent = '🎀';
+                    const label = document.createElement('span'); label.textContent = spec + '（+' + activeQty + '）';
+                    const arrow = document.createElement('span'); arrow.textContent = '›';
+                    a.append(icon, label, arrow);
+                    box.append(a);
+                });
+            }
+            function openSpecModal(code) {
+                const item = wallItems.find(x => x.id === code);
+                if (!item) return;
+                activeSpecItem = item;
+                activeQty = 1;
+                document.querySelectorAll('.qw-qty-chip').forEach(b => b.classList.toggle('active', b.dataset.qty === '1'));
+                $('qw-spec-code').textContent = 'No. ' + item.id;
+                $('qw-spec-name').textContent = item.name;
+                $('qw-spec-price').textContent = 'NT$ ' + Number(item.price).toLocaleString('en-US') + '／件';
+                setProductImageV2441_($('qw-spec-img'), item);
+                renderSpecChoices();
+                $('qw-spec-modal').hidden = false;
+            }
+            function applyIncoming(items, forceImmediate = false) {
+                const added = initialLoaded ? items.filter(x => !knownCodes.has(x.id)) : [];
+                if (!forceImmediate && initialLoaded && added.length && window.scrollY > 150) {
+                    pendingItems = items;
+                    $('qw-new-pill').textContent = `✨ 有 ${added.length} 件親飛新品上架，點此查看 ↑`;
+                    $('qw-new-pill').hidden = false;
+                    return;
+                }
+                const expireAt = Date.now() + 90000;
+                added.forEach(x => highlightUntil.set(x.id, expireAt));
+                items.forEach(x => knownCodes.add(x.id));
+                wallItems = items;
+                pendingItems = null;
+                initialLoaded = true;
+                $('qw-new-pill').hidden = true;
+                renderWall();
+            }
+            async function pollWall(manual = false) {
+                if (wallFetching || (document.hidden && !manual)) return;
+                wallFetching = true;
+                if (manual) setPill('🔄 更新中…');
+                try {
+                    const endpoint = fallbackMode
+                        ? `${GAS_URL}?mode=getProducts&_t=${Date.now()}`
+                        : `${GAS_URL}?mode=qinfeiWallV25143&v=${encodeURIComponent(wallVersion)}&_t=${Date.now()}`;
+                    const res = await fetch(endpoint, { cache: 'no-store' });
+                    const raw = await res.text();
+                    let data = null;
+                    try { data = JSON.parse(raw); } catch (_) {}
+                    // 若 GAS 尚未部署 v25.1.43，自動降級讀取原 getProducts 並於前端篩選含「親飛」字眼商品
+                    if (!fallbackMode && (!res.ok || !data || typeof data.ok !== 'boolean')) {
+                        fallbackMode = true;
+                        wallFetching = false;
+                        return pollWall(manual);
+                    }
+                    if (fallbackMode) {
+                        if (Array.isArray(data)) applyIncoming(normalizeFallback(data), manual);
+                    } else if (data.ok) {
+                        if (data.v) wallVersion = String(data.v);
+                        if (data.changed && Array.isArray(data.items)) applyIncoming(data.items, manual);
+                        else if (!initialLoaded) { initialLoaded = true; renderWall(); }
+                    }
+                    const t = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    setPill(`🟢 即時連線中 (${t})`);
+                } catch (_) {
+                    setPill('⚠️ 網路重連中…', true);
+                } finally {
+                    wallFetching = false;
+                }
+            }
+            function startPolling() { stopPolling(); wallTimer = setInterval(() => pollWall(false), POLL_MS); }
+            function stopPolling() { if (wallTimer) { clearInterval(wallTimer); wallTimer = null; } }
+
+            $('qw-grid').addEventListener('click', e => {
+                const btn = e.target.closest('[data-open-spec]');
+                if (btn) openSpecModal(btn.dataset.openSpec);
+            });
+            $('qw-new-pill').addEventListener('click', () => {
+                if (pendingItems) applyIncoming(pendingItems, true);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            $('qw-search').addEventListener('input', renderWall);
+            $('qw-refresh-btn').addEventListener('click', () => pollWall(true));
+            $('qw-spec-close').addEventListener('click', () => { $('qw-spec-modal').hidden = true; });
+            $('qw-spec-modal').addEventListener('click', e => { if (e.target === $('qw-spec-modal')) $('qw-spec-modal').hidden = true; });
+            document.querySelectorAll('.qw-qty-chip').forEach(btn => btn.addEventListener('click', () => {
+                activeQty = Number(btn.dataset.qty) || 1;
+                document.querySelectorAll('.qw-qty-chip').forEach(b => b.classList.toggle('active', b === btn));
+                renderSpecChoices();
+            }));
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) { stopPolling(); setPill('⏸ 背景省電暫停', true); }
+                else { pollWall(false); startPolling(); }
+            });
+            pollWall(true);
+            startPolling();
+        }, { once: true });
     }
 
     document.addEventListener('keypress', function (e) {
