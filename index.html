@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.6">
+<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.7">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -78,6 +78,34 @@
         .qw-qty-bar { display:flex; align-items:center; gap:8px; margin:10px 0 12px; }
         .qw-qty-chip { flex:1; border:1.5px solid #e6bcc7; background:#fff; color:#75434f; border-radius:10px; padding:8px; font-weight:800; cursor:pointer; font-family:inherit; }
         .qw-qty-chip.active { background:#a65e70; border-color:#a65e70; color:#fff; }
+        /* v24.5.7：選款點選放大對應子圖＋全螢幕燈箱 */
+        .qw-spec-stage { margin:0 0 12px; background:#fff6f2; border:1.5px solid #f0cfd7; border-radius:16px; overflow:hidden; }
+        .qw-spec-viewport { position:relative; width:100%; background:#fff6f2; overflow:hidden; cursor:zoom-in; }
+        .qw-spec-viewport.is-overview { display:flex; align-items:center; justify-content:center; min-height:160px; max-height:240px; }
+        .qw-spec-viewport.is-overview img { display:block; width:100%; max-height:240px; object-fit:contain; transition:transform .24s ease; }
+        .qw-spec-viewport.is-zoomed { padding-top:100%; }
+        .qw-spec-viewport.is-zoomed img { position:absolute; max-width:none; object-fit:fill; transition:left .26s ease, top .26s ease, width .26s ease, height .26s ease; }
+        .qw-spec-imgbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; background:#fff; border-top:1px solid #f4dde3; flex-wrap:wrap; }
+        .qw-spec-zoom-label { font-size:12px; font-weight:800; color:#8f4f61; flex:1; min-width:120px; }
+        .qw-mini-btn { border:1px solid #e2b5c1; background:#fff6f8; color:#8f4358; border-radius:999px; padding:5px 10px; font:inherit; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+        .qw-mini-btn[hidden], #qw-lightbox[hidden], #qw-spec-stage[hidden] { display:none !important; }
+        .qw-spec-row { display:flex; align-items:stretch; gap:6px; border-radius:14px; background:#f8e5e9; border:1.5px solid #ecc4cf; padding:4px; transition:border-color .18s, background .18s, box-shadow .18s; }
+        .qw-spec-row.is-active { background:#fceff2; border-color:#a65e70; box-shadow:0 0 0 2px rgba(166,94,112,.18); }
+        .qw-spec-select { flex:1; min-width:0; display:flex; align-items:center; gap:9px; border:0; background:transparent; color:#75434f; font:inherit; font-size:15px; font-weight:800; text-align:left; padding:10px 8px; cursor:pointer; }
+        .qw-spec-select-name { flex:1; min-width:0; overflow-wrap:anywhere; }
+        .qw-spec-select-tag { font-size:11px; font-weight:800; padding:3px 7px; border-radius:999px; background:rgba(255,255,255,.85); color:#9b5367; white-space:nowrap; }
+        .qw-spec-row.is-active .qw-spec-select-tag { background:#a65e70; color:#fff; }
+        .qw-spec-order { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; padding:0 12px; border-radius:10px; background:#a65e70; color:#fff; text-decoration:none; font-size:13px; font-weight:900; white-space:nowrap; }
+        .qw-spec-confirm { display:block; width:100%; margin-top:12px; text-align:center; text-decoration:none; border:0; border-radius:14px; padding:13px 12px; font:inherit; font-size:15px; font-weight:900; background:#16865b; color:#fff; }
+        .qw-spec-confirm.is-idle { background:#eadcdf; color:#8d7279; pointer-events:none; }
+        .qw-lightbox { position:fixed; inset:0; z-index:120; background:rgba(28,16,20,.92); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; }
+        .qw-lightbox-inner { width:100%; max-width:520px; background:#fffdfb; border-radius:20px; overflow:hidden; box-shadow:0 16px 48px rgba(0,0,0,.45); }
+        .qw-lightbox-stage { position:relative; width:100%; background:#fff6f2; overflow:hidden; }
+        .qw-lightbox-stage.is-overview { display:flex; align-items:center; justify-content:center; max-height:72vh; }
+        .qw-lightbox-stage.is-overview img { width:100%; max-height:72vh; object-fit:contain; display:block; }
+        .qw-lightbox-stage.is-zoomed { padding-top:100%; }
+        .qw-lightbox-stage.is-zoomed img { position:absolute; max-width:none; object-fit:fill; }
+        .qw-lightbox-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 14px; background:#fff; }
     </style>
 
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -89,7 +117,7 @@
     <script>
         (function() {
             if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode")) return;
-            const version = "v24.5.6-QinfeiLiveWall"; 
+            const version = "v24.5.7-QinfeiWallZoom"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
                 localStorage.removeItem("siteSettings");
@@ -492,8 +520,19 @@
   </section>
   <div id="qw-spec-modal" class="qw-spec-overlay" hidden>
     <div class="qw-spec-box">
-      <button id="qw-spec-close" type="button" aria-label="關閉選款視窗" style="position:absolute;top:12px;right:14px;border:0;background:none;font-size:26px;color:#8c747c;cursor:pointer;">×</button>
-      <img id="qw-spec-img" class="qo-pic" alt="商品照片" style="max-height:220px;" hidden>
+      <button id="qw-spec-close" type="button" aria-label="關閉選款視窗" style="position:absolute;top:10px;right:12px;z-index:5;width:34px;height:34px;border:0;border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:22px;color:#75434f;cursor:pointer;">×</button>
+      <div id="qw-spec-stage" class="qw-spec-stage" hidden>
+        <div id="qw-spec-viewport" class="qw-spec-viewport is-overview" title="點擊全螢幕放大">
+          <img id="qw-spec-img" alt="商品照片">
+        </div>
+        <div class="qw-spec-imgbar">
+          <span id="qw-spec-zoom-label" class="qw-spec-zoom-label">🖼️ 全部款式總圖（點下方款式可放大對應圖片）</span>
+          <div style="display:flex;gap:6px;">
+            <button id="qw-spec-reset-zoom" type="button" class="qw-mini-btn" hidden>看總圖</button>
+            <button id="qw-spec-full-btn" type="button" class="qw-mini-btn">🔍 全螢幕</button>
+          </div>
+        </div>
+      </div>
       <div id="qw-spec-code" class="qw-code"></div>
       <h2 id="qw-spec-name" style="margin:4px 0 6px;font-size:19px;color:#5e4950;"></h2>
       <div id="qw-spec-price" class="qw-price"></div>
@@ -504,7 +543,20 @@
         <button type="button" class="qw-qty-chip" data-qty="3">+3</button>
       </div>
       <div id="qw-spec-list" style="display:grid;gap:9px;"></div>
-      <p class="qo-hint">點擊款式會直接帶入官方 LINE 預填指令，按下傳送即完成建單（免費即時回覆確認）。</p>
+      <a id="qw-spec-confirm-btn" class="qw-spec-confirm is-idle" href="#">👆 點選款式可放大照片，或直接點右側「+1 下單」</a>
+      <p class="qo-hint">點款式名稱會立即放大上方對應圖片（再點一次全螢幕看大圖）；點「下單」即帶入官方 LINE 預填指令，按下傳送完成建單。</p>
+    </div>
+  </div>
+  <div id="qw-lightbox" class="qw-lightbox" hidden>
+    <div class="qw-lightbox-inner">
+      <div id="qw-lightbox-stage" class="qw-lightbox-stage is-overview">
+        <img id="qw-lightbox-img" alt="放大商品照片">
+      </div>
+      <div class="qw-lightbox-bar">
+        <span id="qw-lightbox-label" style="font-size:14px;font-weight:900;color:#5e4950;flex:1;min-width:0;overflow-wrap:anywhere;"></span>
+        <button id="qw-lightbox-toggle" type="button" class="qw-mini-btn" hidden>看總圖</button>
+        <button id="qw-lightbox-close" type="button" class="qw-mini-btn" style="background:#a65e70;color:#fff;border-color:#a65e70;">關閉</button>
+      </div>
     </div>
   </div>
 </main>
@@ -2772,7 +2824,7 @@
             const $ = id => document.getElementById(id);
             const POLL_MS = 5000;
             let wallVersion = '', wallItems = [], pendingItems = null, wallTimer = null, wallFetching = false;
-            let knownCodes = new Set(), highlightUntil = new Map(), activeSpecItem = null, activeQty = 1;
+            let knownCodes = new Set(), highlightUntil = new Map(), activeSpecItem = null, activeQty = 1, activeSpecIndex = -1, lightboxShowOverview = false;
             let initialLoaded = false, fallbackMode = false;
 
             document.title = '小魔丸｜親飛即時商品牆 🌸';
@@ -2839,31 +2891,146 @@
                     </article>`;
                 }).join('');
             }
+            // v24.5.7：依標價工具 renderGroupComposite 幾何規則計算多格合圖對應子圖區域（純 CSS 裁切，零 CORS 問題）
+            function getCompositeCellRect_(imgEl, optsCount, optIndex) {
+                if (!imgEl || optsCount < 2 || optIndex < 0 || optIndex >= optsCount) return null;
+                const nw = imgEl.naturalWidth || 0, nh = imgEl.naturalHeight || 0;
+                if (!nw || !nh) return null;
+                const cols = optsCount === 2 ? 2 : Math.min(3, Math.ceil(Math.sqrt(optsCount)));
+                const rows = Math.ceil(optsCount / cols);
+                const cell = Math.floor(1500 / cols);
+                const caption = 66, header = 72;
+                const W = cols * cell, H = rows * (cell + caption) + header;
+                const expectedRatio = W / H, actualRatio = nw / nh;
+                if (Math.abs(actualRatio - expectedRatio) / expectedRatio > 0.045) return null;
+                const col = optIndex % cols, row = Math.floor(optIndex / cols);
+                const x0 = col * cell, y0 = header + row * (cell + caption);
+                return {
+                    widthPct: (W / cell) * 100,
+                    heightPct: (H / cell) * 100,
+                    leftPct: -(x0 / cell) * 100,
+                    topPct: -(y0 / cell) * 100
+                };
+            }
+            function applyZoomStyle_(viewportEl, imgEl, rect) {
+                if (rect) {
+                    viewportEl.classList.remove('is-overview');
+                    viewportEl.classList.add('is-zoomed');
+                    imgEl.style.width = rect.widthPct.toFixed(3) + '%';
+                    imgEl.style.height = rect.heightPct.toFixed(3) + '%';
+                    imgEl.style.left = rect.leftPct.toFixed(3) + '%';
+                    imgEl.style.top = rect.topPct.toFixed(3) + '%';
+                } else {
+                    viewportEl.classList.remove('is-zoomed');
+                    viewportEl.classList.add('is-overview');
+                    imgEl.style.width = '';
+                    imgEl.style.height = '';
+                    imgEl.style.left = '';
+                    imgEl.style.top = '';
+                }
+            }
+            function updateSpecPreviewZoom_() {
+                if (!activeSpecItem) return;
+                const imgEl = $('qw-spec-img'), viewport = $('qw-spec-viewport');
+                const label = $('qw-spec-zoom-label'), resetBtn = $('qw-spec-reset-zoom');
+                const spec = activeSpecIndex >= 0 ? activeSpecItem.opts[activeSpecIndex] : '';
+                const rect = activeSpecIndex >= 0 ? getCompositeCellRect_(imgEl, activeSpecItem.opts.length, activeSpecIndex) : null;
+                applyZoomStyle_(viewport, imgEl, rect);
+                if (rect) {
+                    label.textContent = '🔍 已放大款式：' + spec + '（點圖片可全螢幕）';
+                    resetBtn.hidden = false;
+                } else if (spec) {
+                    label.textContent = '🎀 已選款式：' + spec + '（點圖片可全螢幕放大）';
+                    resetBtn.hidden = true;
+                } else {
+                    label.textContent = '🖼️ 全部款式總圖（點下方款式可放大對應圖片）';
+                    resetBtn.hidden = true;
+                }
+            }
+            function updateSpecConfirmBtn_() {
+                const btn = $('qw-spec-confirm-btn');
+                if (!activeSpecItem || !btn) return;
+                if (activeSpecIndex >= 0 && activeSpecItem.opts[activeSpecIndex]) {
+                    const spec = activeSpecItem.opts[activeSpecIndex];
+                    btn.classList.remove('is-idle');
+                    btn.href = wallLineUrl(activeSpecItem.id, activeQty, spec);
+                    btn.textContent = '⚡ 確認下單：' + spec + ' (+' + activeQty + ') → 開啟 LINE';
+                } else {
+                    btn.classList.add('is-idle');
+                    btn.href = '#';
+                    btn.textContent = '👆 點選款式可放大照片，或直接點右側「+' + activeQty + ' 下單」';
+                }
+            }
+            function openLightbox_(forceOverview = false) {
+                if (!activeSpecItem) return;
+                const srcImg = $('qw-spec-img'), lbImg = $('qw-lightbox-img'), lbStage = $('qw-lightbox-stage');
+                const src = srcImg.currentSrc || srcImg.src;
+                if (!src) return;
+                lightboxShowOverview = forceOverview;
+                lbImg.src = src;
+                const rect = (!lightboxShowOverview && activeSpecIndex >= 0) ? getCompositeCellRect_(srcImg, activeSpecItem.opts.length, activeSpecIndex) : null;
+                applyZoomStyle_(lbStage, lbImg, rect);
+                const spec = activeSpecIndex >= 0 ? activeSpecItem.opts[activeSpecIndex] : '';
+                $('qw-lightbox-label').textContent = rect ? ('🔍 ' + activeSpecItem.name + '｜' + spec) : ('🖼️ ' + activeSpecItem.name + (spec ? '（已選：' + spec + '）' : ''));
+                const toggle = $('qw-lightbox-toggle');
+                const canZoom = activeSpecIndex >= 0 && !!getCompositeCellRect_(srcImg, activeSpecItem.opts.length, activeSpecIndex);
+                toggle.hidden = !canZoom;
+                toggle.textContent = lightboxShowOverview ? '🔍 放大所選款式' : '🖼️ 看全部總圖';
+                $('qw-lightbox').hidden = false;
+            }
             function renderSpecChoices() {
                 if (!activeSpecItem) return;
                 const box = $('qw-spec-list');
                 box.replaceChildren();
-                activeSpecItem.opts.forEach(spec => {
-                    const a = document.createElement('a');
-                    a.className = 'qo-choice';
-                    a.href = wallLineUrl(activeSpecItem.id, activeQty, spec);
+                activeSpecItem.opts.forEach((spec, idx) => {
+                    const isActive = idx === activeSpecIndex;
+                    const row = document.createElement('div');
+                    row.className = 'qw-spec-row' + (isActive ? ' is-active' : '');
+                    const selectBtn = document.createElement('button');
+                    selectBtn.type = 'button';
+                    selectBtn.className = 'qw-spec-select';
                     const icon = document.createElement('span'); icon.textContent = '🎀';
-                    const label = document.createElement('span'); label.textContent = spec + '（+' + activeQty + '）';
-                    const arrow = document.createElement('span'); arrow.textContent = '›';
-                    a.append(icon, label, arrow);
-                    box.append(a);
+                    const label = document.createElement('span'); label.className = 'qw-spec-select-name'; label.textContent = spec + '（+' + activeQty + '）';
+                    const tag = document.createElement('span'); tag.className = 'qw-spec-select-tag'; tag.textContent = isActive ? '🔍 已放大' : '放大看圖';
+                    selectBtn.append(icon, label, tag);
+                    selectBtn.onclick = () => {
+                        if (activeSpecIndex === idx) {
+                            openLightbox_(false);
+                            return;
+                        }
+                        activeSpecIndex = idx;
+                        updateSpecPreviewZoom_();
+                        renderSpecChoices();
+                        $('qw-spec-stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    };
+                    const orderLink = document.createElement('a');
+                    orderLink.className = 'qw-spec-order';
+                    orderLink.href = wallLineUrl(activeSpecItem.id, activeQty, spec);
+                    orderLink.textContent = '⚡ +' + activeQty + ' 下單';
+                    row.append(selectBtn, orderLink);
+                    box.append(row);
                 });
+                updateSpecConfirmBtn_();
             }
             function openSpecModal(code) {
                 const item = wallItems.find(x => x.id === code);
                 if (!item) return;
                 activeSpecItem = item;
                 activeQty = 1;
+                activeSpecIndex = -1;
                 document.querySelectorAll('.qw-qty-chip').forEach(b => b.classList.toggle('active', b.dataset.qty === '1'));
                 $('qw-spec-code').textContent = 'No. ' + item.id;
                 $('qw-spec-name').textContent = item.name;
                 $('qw-spec-price').textContent = 'NT$ ' + Number(item.price).toLocaleString('en-US') + '／件';
-                setProductImageV2441_($('qw-spec-img'), item);
+                const specImg = $('qw-spec-img');
+                $('qw-spec-stage').hidden = false;
+                setProductImageV2441_(specImg, item);
+                const prevLoad = specImg.onload;
+                specImg.onload = () => {
+                    if (typeof prevLoad === 'function') prevLoad();
+                    updateSpecPreviewZoom_();
+                };
+                updateSpecPreviewZoom_();
                 renderSpecChoices();
                 $('qw-spec-modal').hidden = false;
             }
@@ -2930,8 +3097,14 @@
             });
             $('qw-search').addEventListener('input', renderWall);
             $('qw-refresh-btn').addEventListener('click', () => pollWall(true));
-            $('qw-spec-close').addEventListener('click', () => { $('qw-spec-modal').hidden = true; });
-            $('qw-spec-modal').addEventListener('click', e => { if (e.target === $('qw-spec-modal')) $('qw-spec-modal').hidden = true; });
+            $('qw-spec-close').addEventListener('click', () => { $('qw-spec-modal').hidden = true; $('qw-lightbox').hidden = true; });
+            $('qw-spec-modal').addEventListener('click', e => { if (e.target === $('qw-spec-modal')) { $('qw-spec-modal').hidden = true; $('qw-lightbox').hidden = true; } });
+            $('qw-spec-viewport').addEventListener('click', () => openLightbox_(false));
+            $('qw-spec-full-btn').addEventListener('click', () => openLightbox_(false));
+            $('qw-spec-reset-zoom').addEventListener('click', () => { activeSpecIndex = -1; updateSpecPreviewZoom_(); renderSpecChoices(); });
+            $('qw-lightbox-close').addEventListener('click', () => { $('qw-lightbox').hidden = true; });
+            $('qw-lightbox').addEventListener('click', e => { if (e.target === $('qw-lightbox')) $('qw-lightbox').hidden = true; });
+            $('qw-lightbox-toggle').addEventListener('click', () => openLightbox_(!lightboxShowOverview));
             document.querySelectorAll('.qw-qty-chip').forEach(btn => btn.addEventListener('click', () => {
                 activeQty = Number(btn.dataset.qty) || 1;
                 document.querySelectorAll('.qw-qty-chip').forEach(b => b.classList.toggle('active', b === btn));
