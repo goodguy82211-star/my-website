@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.7">
+<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.8">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -13,7 +13,8 @@
     <script>
         (function(){
             const p = new URLSearchParams(location.search);
-            if (p.has('q') || p.has('quickpick') || p.has('quickorder')) document.documentElement.classList.add('quick-order-mode');
+            if (p.has('pick')) document.documentElement.classList.add('photo-pick-mode');
+            else if (p.has('q') || p.has('quickpick') || p.has('quickorder')) document.documentElement.classList.add('quick-order-mode');
             else if (p.get('wall') === 'qinfei' || p.get('mode') === 'qinfeiWall') document.documentElement.classList.add('qinfei-wall-mode');
         })();
     </script>
@@ -116,7 +117,7 @@
 
     <script>
         (function() {
-            if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode")) return;
+            if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode") || document.documentElement.classList.contains("photo-pick-mode")) return;
             const version = "v24.5.7-QinfeiWallZoom"; 
             const currentVersion = localStorage.getItem("appVersion");
             if (currentVersion !== version) {
@@ -474,8 +475,59 @@
             .order-history-wrapper { padding: 20px !important; }
         }
     </style>
+<style>
+#photo-pick-page{display:none}
+html.photo-pick-mode body > :not(#photo-pick-page):not(script):not(style){display:none!important}
+html.photo-pick-mode #photo-pick-page{display:block;min-height:100vh;padding:0 0 44px;background:#fff7f8;color:#573940;font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Microsoft JhengHei",sans-serif}
+#photo-pick-page *{box-sizing:border-box}
+#photo-pick-page [hidden]{display:none!important}
+.pp-header{padding:30px 20px 24px;text-align:center;background:linear-gradient(145deg,#f8dce5,#fff4ef);border-bottom:1px solid #ecc9d3}
+.pp-brand{font-weight:800;color:#8f5267;font-size:15px;letter-spacing:.06em}.pp-header h1{font-size:29px;line-height:1.25;margin:12px 0 8px;color:#633b4b}.pp-header p{max-width:400px;margin:0 auto;font-size:14px;line-height:1.6}
+.pp-wrap{max-width:650px;margin:auto;padding:18px 14px}.pp-card{overflow:hidden;background:#fff;border:1px solid #edcbd4;border-radius:18px;margin:0 0 18px;box-shadow:0 6px 18px #8c4f6012}
+.pp-stage{position:relative;line-height:0;background:#f6e6e9}.pp-image{display:block;width:100%;height:auto;object-fit:contain}.pp-marks{position:absolute;inset:0}
+.pp-marker{position:absolute;transform:translate(-50%,-50%);min-width:34px;height:34px;display:grid;place-items:center;box-sizing:border-box;padding:0 8px;border-radius:50%;border:2px solid white;background:#a85370;color:white;font-size:15px;font-weight:900;box-shadow:0 3px 9px #1c101566;cursor:pointer;z-index:1;line-height:1}
+.pp-marker:hover,.pp-marker:focus-visible{outline:3px solid #f8d4df;z-index:2}.pp-unavailable{background:#68616a}
+.pp-items{display:grid;gap:0;padding:5px 12px}.pp-item{display:flex;align-items:center;gap:10px;min-height:53px;background:#fff;border:0;border-bottom:1px solid #f0dce1;text-align:left;color:#573940;font:inherit;padding:10px 3px;cursor:pointer}.pp-item:last-child{border-bottom:0}.pp-number{background:#f8e2e9;min-width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#974f69;font-weight:800;font-size:13px}.pp-item-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:700}.pp-item-action{color:#955368;font-size:12px;white-space:nowrap;font-weight:700}
+.pp-home{display:block;text-align:center;color:#88515f;margin:24px 0;font-size:13px;text-decoration:underline}.pp-secondary{background:#a85370;border:0;color:white;border-radius:12px;padding:12px 20px;font:inherit}.pp-muted{font-size:13px;color:#876c74;line-height:1.65}
+.pp-dialog{position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding-top:12px;background:#2d2036a0}
+.pp-sheet{position:relative;width:min(100%,560px);max-height:90vh;overflow:auto;background:#fffdfc;border-radius:25px 25px 0 0;padding:27px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -8px 35px #0003}.pp-close{position:absolute;top:12px;right:14px;width:40px;height:40px;border:0;background:#f6e9ec;border-radius:50%;font-size:27px;line-height:1;color:#815362;cursor:pointer}
+.pp-sheet h2{font-size:23px;color:#593743;margin:8px 36px 7px 0;overflow-wrap:anywhere}.pp-price{font-size:27px;font-weight:900;color:#a24f6b;margin:0 0 19px}.pp-form-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;font-weight:700}
+.pp-form-row select{max-width:75%;flex:1;min-width:0;font:inherit;background:#fff;border:1px solid #e8c4ce;border-radius:10px;padding:11px 8px;color:#553d46}.pp-stepper{display:flex;align-items:center;gap:12px}.pp-stepper button{font-size:20px;min-width:38px;height:38px;border:1px solid #e6c4cf;background:#fbeaf0;color:#784456;border-radius:10px;cursor:pointer}.pp-stepper button:disabled{opacity:.45;cursor:default}#pp-qty{min-width:25px;text-align:center;font-weight:800}.pp-total{font-size:17px;font-weight:800;text-align:right;margin:17px 0 11px}
+.pp-order{display:block;text-align:center;text-decoration:none;background:#a85370;color:#fff;border-radius:14px;padding:15px;font-size:17px;font-weight:900}.pp-order[aria-disabled="true"]{background:#bcaeb2;pointer-events:none}.pp-sheet .pp-muted{margin:13px 0 0}.pp-sheet #pp-code{margin-top:0}
+@media(min-width:700px){.pp-dialog{align-items:center;padding:24px}.pp-sheet{border-radius:25px}}
+
+</style>
 </head>
 <body id="app-body">
+
+<main id="photo-pick-page" aria-label="小魔丸點圖喊單">
+  <header class="pp-header">
+    <div class="pp-brand">🌸 小魔丸旅遊代購</div>
+    <h1>連線點圖喊單</h1>
+    <p>點選照片上的商品圓標，查看售價並選款下單。</p>
+  </header>
+  <div class="pp-wrap">
+    <p id="pp-status" role="status" aria-live="polite">正在讀取商品…</p>
+    <button type="button" id="pp-retry" class="pp-secondary" hidden>重新讀取</button>
+    <div id="pp-gallery"></div>
+    <a class="pp-home" href="./">返回小魔丸官方網站</a>
+  </div>
+  <div id="pp-dialog" class="pp-dialog" role="dialog" aria-modal="true" aria-labelledby="pp-name" hidden>
+    <section class="pp-sheet">
+      <button type="button" id="pp-close" class="pp-close" aria-label="關閉商品詳情">×</button>
+      <span id="pp-code" class="pp-muted"></span>
+      <h2 id="pp-name"></h2>
+      <div id="pp-price" class="pp-price"></div>
+      <div id="pp-spec-row" class="pp-form-row" hidden><label for="pp-spec">款式</label><select id="pp-spec"></select></div>
+      <div id="pp-qty-row" class="pp-form-row">
+        <span>數量</span><div class="pp-stepper"><button id="pp-minus" type="button" aria-label="減少數量">−</button><span id="pp-qty" aria-live="polite">1</span><button id="pp-plus" type="button" aria-label="增加數量">＋</button></div>
+      </div>
+      <div id="pp-total" class="pp-total"></div>
+      <a id="pp-order" class="pp-order" aria-disabled="true">送往 LINE 喊單</a>
+      <p id="pp-detail-status" class="pp-muted"></p>
+    </section>
+  </div>
+</main>
 
 <main id="quick-order-page" aria-label="小魔丸快速選款">
   <div class="qo-wrap">
@@ -1327,7 +1379,7 @@
     }
 
     window.onload = function() {
-        if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode")) return;
+        if (document.documentElement.classList.contains("quick-order-mode") || document.documentElement.classList.contains("qinfei-wall-mode") || document.documentElement.classList.contains("photo-pick-mode")) return;
         applyStyles();
 
         liff.init({ liffId: "2010605445-uN1Lgzz8" }).then(() => {
@@ -3126,6 +3178,88 @@
             }
         }
     });
+</script>
+<script>
+// v24.5.8 — interactive photo ordering; existing LINE order parser remains the authority.
+(function(){
+    if(!document.documentElement.classList.contains('photo-pick-mode'))return;
+    document.addEventListener('DOMContentLoaded',()=>{
+        const $=id=>document.getElementById(id),gallery=$('pp-gallery'),status=$('pp-status'),retry=$('pp-retry'),panel=$('pp-dialog');
+        let current=null,qty=1,previousFocus=null,loadEpoch=0;
+        const money=n=>Number(n).toLocaleString('zh-TW');
+        function element(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
+        function lineUrl(code,number,spec){return 'https://line.me/R/oaMessage/'+encodeURIComponent(QUICK_ORDER_OA_ID)+'/?'+encodeURIComponent(code+' +'+number+(spec?' '+spec:''));}
+        function refreshOrder(){
+            if(!current)return;
+            const spec=$('pp-spec').value,ready=current.available&&(!current.specs.length||current.specs.includes(spec));
+            $('pp-qty').textContent=String(qty);$('pp-minus').disabled=qty<=1;$('pp-plus').disabled=qty>=current.maxQty;
+            $('pp-total').textContent=current.available?'合計 NT$ '+money(current.price*qty):'';
+            const link=$('pp-order');
+            if(ready){link.href=lineUrl(current.code,qty,spec);link.removeAttribute('aria-disabled');link.tabIndex=0;}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true');link.tabIndex=-1;}
+            link.hidden=!current.available;
+        }
+        function close(){panel.hidden=true;document.body.style.overflow='';current=null;previousFocus?.focus();previousFocus=null;}
+        function open(item,trigger){
+            previousFocus=trigger;current=item;qty=1;
+            $('pp-name').textContent=item.name;$('pp-code').textContent='No. '+item.code;
+            $('pp-price').textContent=item.price>0?'NT$ '+money(item.price)+'／件':'價格待確認';
+            $('pp-detail-status').textContent=item.available?'確認款式及數量後，在 LINE 按送出。實際訂單以官方 LINE 回覆為準。':(item.message||'此商品目前無法下單');
+            const select=$('pp-spec');select.replaceChildren();
+            if(item.specs.length){
+                const blank=element('option','', '請選擇款式');blank.value='';select.append(blank);
+                item.specs.forEach(s=>{const opt=element('option','',s);opt.value=s;select.append(opt);});
+                select.value=item.specs.includes(item.preferredSpec)?item.preferredSpec:item.specs.length===1?item.specs[0]:'';
+            }
+            $('pp-spec-row').hidden=!item.specs.length||!item.available;$('pp-qty-row').hidden=!item.available;
+            panel.hidden=false;document.body.style.overflow='hidden';refreshOrder();$('pp-close').focus();
+        }
+        function validSpot(s){return s&&typeof s.code==='string'&&/^(?:\d{8}A\d{3}|[A-Z]{1,3}\d{1,4})$/.test(s.code)&&typeof s.name==='string'&&Number.isFinite(s.price)&&Number.isInteger(s.x)&&Number.isInteger(s.y)&&s.x>=0&&s.x<=1000&&s.y>=0&&s.y<=1000&&Array.isArray(s.specs)&&s.specs.every(x=>typeof x==='string')&&Number.isInteger(s.maxQty);}
+        function render(photos){
+            gallery.replaceChildren();let number=0;
+            for(const photo of photos){
+                if(!photo||typeof photo.url!=='string'||!/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s<>"']+$/.test(photo.url)||!Array.isArray(photo.spots))continue;
+                const items=photo.spots.filter(validSpot);if(!items.length)continue;
+                const card=element('section','pp-card'),stage=element('div','pp-stage'),img=element('img','pp-image');
+                img.alt='商品照片，點選圓形標示查看售價';img.loading='lazy';img.decoding='async';img.src=photo.url;
+                const marks=element('div','pp-marks'),list=element('div','pp-items');
+                img.addEventListener('error',()=>{stage.hidden=true;const msg=element('p','pp-muted','照片暫時無法顯示，請由下方商品選擇。');card.prepend(msg);},{once:true});
+                img.addEventListener('load',()=>{marks.hidden=false;},{once:true});marks.hidden=!img.complete||!img.naturalWidth;
+                items.forEach(item=>{
+                    const n=++number,marker=element('button','pp-marker',String(n));marker.type='button';
+                    marker.style.left=(Math.max(3,Math.min(97,item.x/10)))+'%';marker.style.top=(Math.max(3,Math.min(97,item.y/10)))+'%';
+                    marker.setAttribute('aria-label','查看 '+item.name);marker.classList.toggle('pp-unavailable',!item.available);
+                    marker.addEventListener('click',()=>open(item,marker));marks.append(marker);
+                    const button=element('button','pp-item');button.type='button';
+                    button.append(element('span','pp-number',String(n)),element('span','pp-item-name',item.name),element('span','pp-item-action',item.available?'看價格 ›':'查看狀態 ›'));
+                    button.addEventListener('click',()=>open(item,button));list.append(button);
+                });
+                stage.append(img,marks);card.append(stage,list);gallery.append(card);
+            }
+            return number;
+        }
+        async function load(){
+            const epoch=++loadEpoch,id=new URLSearchParams(location.search).get('pick');retry.hidden=true;status.hidden=false;status.textContent='正在讀取商品照片與最新價格…';gallery.replaceChildren();
+            if(!/^p[a-f0-9]{32}$/.test(id||'')){status.textContent='這個互動商品網址無效，請向賣家索取完整網址。';return;}
+            const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+            try{
+                const url=new URL(GAS_URL);url.searchParams.set('mode','photoPickV25150');url.searchParams.set('id',id);url.searchParams.set('t',Date.now());
+                const res=await fetch(url.href,{cache:'no-store',signal:controller.signal});
+                if(!res.ok)throw Error('讀取失敗');const data=await res.json();if(epoch!==loadEpoch)return;
+                if(!data.ok||!Array.isArray(data.photos))throw Error(data.message||'照片尚未發布');
+                if(!render(data.photos))throw Error('此批照片目前沒有可查看的商品');
+                status.hidden=true;
+            }catch(e){if(epoch===loadEpoch){status.textContent='目前無法讀取商品照片，請重新讀取或向賣家詢問。';retry.hidden=false;}}
+            finally{clearTimeout(timer);}
+        }
+        $('pp-close').addEventListener('click',close);panel.addEventListener('click',e=>{if(e.target===panel)close();});
+        document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close();});
+        $('pp-minus').addEventListener('click',()=>{qty=Math.max(1,qty-1);refreshOrder();});
+        $('pp-plus').addEventListener('click',()=>{if(current)qty=Math.min(current.maxQty,qty+1);refreshOrder();});
+        $('pp-spec').addEventListener('change',refreshOrder);retry.addEventListener('click',load);
+        load();
+    },{once:true});
+})();
+
 </script>
 </body>
 </html>
