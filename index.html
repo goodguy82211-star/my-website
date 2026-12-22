@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.8">
+<html lang="zh-TW" data-image-version="24.5.4" data-app-version="24.5.9">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -496,6 +496,22 @@ html.photo-pick-mode #photo-pick-page{display:block;min-height:100vh;padding:0 0
 .pp-order{display:block;text-align:center;text-decoration:none;background:#a85370;color:#fff;border-radius:14px;padding:15px;font-size:17px;font-weight:900}.pp-order[aria-disabled="true"]{background:#bcaeb2;pointer-events:none}.pp-sheet .pp-muted{margin:13px 0 0}.pp-sheet #pp-code{margin-top:0}
 @media(min-width:700px){.pp-dialog{align-items:center;padding:24px}.pp-sheet{border-radius:25px}}
 
+/* v24.5.9: keep every price visible, including repeated and edge positions. */
+.pp-photo-scroll{overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.pp-scroll-note{padding:9px 12px;font-size:12px;font-weight:700;background:#fff1db;color:#81592f}
+.pp-stage{width:100%;min-width:0}
+.pp-marks{pointer-events:none}
+.pp-marker{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:3px;width:max-content;max-width:115px;min-width:65px;height:29px;padding:0 5px;border-radius:10px;font-size:12px;white-space:nowrap;background:#fffdfb;color:#9c3459;border:2px solid #a64d6a;box-shadow:0 2px 5px #3c172966}
+.pp-marker-number{font-size:10px;line-height:15px;min-width:15px;height:15px;display:grid;place-items:center;background:#a64d6a;color:white;border-radius:50%;font-weight:900}
+.pp-marker-price{font-weight:900;line-height:1}
+.pp-marker.pp-unavailable{background:#eee9ea;border-color:#80747a;color:#74656c}
+.pp-marker.pp-unavailable .pp-marker-number{background:#80747a}
+.pp-leader{position:absolute;display:block;height:2px;background:#fff;border-radius:3px;box-shadow:0 0 2px #87314f;transform-origin:left center;z-index:0;pointer-events:none}
+.pp-anchor{position:absolute;display:block;width:7px;height:7px;border:1px solid #fff;background:#a64d6a;border-radius:50%;transform:translate(-50%,-50%);z-index:0;pointer-events:none}
+.pp-item-price{font-size:14px;font-weight:900;color:#a64d6a;white-space:nowrap}
+.pp-item-action{font-size:11px}.pp-item-name{font-size:13px}
+@media(max-width:360px){.pp-items{padding:4px 8px}.pp-item{gap:6px}.pp-item-price{font-size:12px}.pp-marker{font-size:11px;min-width:60px}}
+
 </style>
 </head>
 <body id="app-body">
@@ -504,7 +520,7 @@ html.photo-pick-mode #photo-pick-page{display:block;min-height:100vh;padding:0 0
   <header class="pp-header">
     <div class="pp-brand">🌸 小魔丸旅遊代購</div>
     <h1>連線點圖喊單</h1>
-    <p>點選照片上的商品圓標，查看售價並選款下單。</p>
+    <p>照片上的價格為台幣售價，點選任一標價即可選款下單。</p>
   </header>
   <div class="pp-wrap">
     <p id="pp-status" role="status" aria-live="polite">正在讀取商品…</p>
@@ -3180,7 +3196,7 @@ html.photo-pick-mode #photo-pick-page{display:block;min-height:100vh;padding:0 0
     });
 </script>
 <script>
-// v24.5.8 — interactive photo ordering; existing LINE order parser remains the authority.
+// v24.5.9 — interactive photo ordering; existing LINE order parser remains the authority.
 (function(){
     if(!document.documentElement.classList.contains('photo-pick-mode'))return;
     document.addEventListener('DOMContentLoaded',()=>{
@@ -3214,26 +3230,73 @@ html.photo-pick-mode #photo-pick-page{display:block;min-height:100vh;padding:0 0
             panel.hidden=false;document.body.style.overflow='hidden';refreshOrder();$('pp-close').focus();
         }
         function validSpot(s){return s&&typeof s.code==='string'&&/^(?:\d{8}A\d{3}|[A-Z]{1,3}\d{1,4})$/.test(s.code)&&typeof s.name==='string'&&Number.isFinite(s.price)&&Number.isInteger(s.x)&&Number.isInteger(s.y)&&s.x>=0&&s.x<=1000&&s.y>=0&&s.y<=1000&&Array.isArray(s.specs)&&s.specs.every(x=>typeof x==='string')&&Number.isInteger(s.maxQty);}
+        // Each price pill has its own non-overlapping rectangle. Leaders point back to the exact source coordinate.
+        function layoutPhotoMarkers25151_(stage,items,markers,lines,dots){
+            const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return false;
+            const placed=[],gap=3;
+            const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+            for(let i=0;i<items.length;i++){
+                const s=items[i],m=markers[i],line=lines[i],dot=dots[i],ax=s.x*w/1000,ay=s.y*h/1000;
+                const mw=m.offsetWidth||77,mh=m.offsetHeight||32;
+                if(w<mw+4||h<mh+4)return false;
+                const fits=(x,y)=>!placed.some(p=>Math.abs(p.x-x)<(p.w+mw)/2+gap&&Math.abs(p.y-y)<(p.h+mh)/2+gap);
+                const minX=mw/2+2,maxX=w-mw/2-2,minY=mh/2+2,maxY=h-mh/2-2;
+                let best=null,bestD=Infinity;
+                function consider(x,y){x=clamp(x,minX,maxX);y=clamp(y,minY,maxY);if(!fits(x,y))return;const d=(x-ax)**2+(y-ay)**2;if(d<bestD){best={x,y};bestD=d;}}
+                consider(ax,ay);
+                // Try nearby offsets first, then a full stage grid if the local row is packed.
+                if(!best){
+                    for(let r=1;r<=7&&!best;r++){for(let j=-r;j<=r;j++){consider(ax+j*12,ay-r*12);consider(ax+j*12,ay+r*12);consider(ax-r*12,ay+j*12);consider(ax+r*12,ay+j*12);}}
+                }
+                if(!best){for(let y=minY;y<=maxY+1;y+=Math.max(8,mh/2)){for(let x=minX;x<=maxX+1;x+=Math.max(10,mw/2))consider(x,y);}consider(maxX,maxY);}
+                if(!best)return false;
+                placed.push({...best,w:mw,h:mh});
+                m.style.left=best.x+'px';m.style.top=best.y+'px';
+                const dx=best.x-ax,dy=best.y-ay,d=Math.hypot(dx,dy);
+                dot.style.left=ax+'px';dot.style.top=ay+'px';dot.hidden=d<16;
+                line.style.left=ax+'px';line.style.top=ay+'px';line.style.width=d+'px';line.style.transform='rotate('+Math.atan2(dy,dx)+'rad)';line.hidden=d<16;
+            }
+            return true;
+        }
+        let photoLayouts=[];
+        window.addEventListener('resize',()=>photoLayouts.forEach(fn=>fn()));
         function render(photos){
-            gallery.replaceChildren();let number=0;
+            gallery.replaceChildren();photoLayouts=[];let number=0;
             for(const photo of photos){
                 if(!photo||typeof photo.url!=='string'||!/^https:\/\/(?:i\.ibb\.co\/|res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/)[^\s<>"']+$/.test(photo.url)||!Array.isArray(photo.spots))continue;
                 const items=photo.spots.filter(validSpot);if(!items.length)continue;
-                const card=element('section','pp-card'),stage=element('div','pp-stage'),img=element('img','pp-image');
-                img.alt='商品照片，點選圓形標示查看售價';img.loading='lazy';img.decoding='async';img.src=photo.url;
-                const marks=element('div','pp-marks'),list=element('div','pp-items');
-                img.addEventListener('error',()=>{stage.hidden=true;const msg=element('p','pp-muted','照片暫時無法顯示，請由下方商品選擇。');card.prepend(msg);},{once:true});
-                img.addEventListener('load',()=>{marks.hidden=false;},{once:true});marks.hidden=!img.complete||!img.naturalWidth;
+                const card=element('section','pp-card'),scroll=element('div','pp-photo-scroll'),stage=element('div','pp-stage'),img=element('img','pp-image');
+                const note=element('div','pp-scroll-note','價牌密集，可左右滑動照片看完整價格。');note.hidden=true;
+                img.alt='商品照片，點選價格標籤可下單';img.loading='eager';img.decoding='async';
+                const marks=element('div','pp-marks'),list=element('div','pp-items'),markers=[],lines=[],dots=[];
+                marks.style.visibility='hidden';
+                img.addEventListener('error',()=>{scroll.hidden=true;note.hidden=true;const msg=element('p','pp-muted','照片暫時無法顯示，請由下方品項選購。');card.prepend(msg);},{once:true});
                 items.forEach(item=>{
-                    const n=++number,marker=element('button','pp-marker',String(n));marker.type='button';
-                    marker.style.left=(Math.max(3,Math.min(97,item.x/10)))+'%';marker.style.top=(Math.max(3,Math.min(97,item.y/10)))+'%';
-                    marker.setAttribute('aria-label','查看 '+item.name);marker.classList.toggle('pp-unavailable',!item.available);
-                    marker.addEventListener('click',()=>open(item,marker));marks.append(marker);
+                    const n=++number,marker=element('button','pp-marker');marker.type='button';
+                    marker.append(element('span','pp-marker-number',String(n)),element('span','pp-marker-price',item.available?'$'+money(item.price):(item.price>0&&item.maxQty===0?'售完':'暫停')));
+                    marker.setAttribute('aria-label','品項 '+n+' '+item.name+' '+(item.price>0?'NT$ '+money(item.price):'價格待確認'));marker.classList.toggle('pp-unavailable',!item.available);
+                    marker.addEventListener('click',()=>open({...item,name:item.name===item.code?'品項 '+n:item.name},marker));markers.push(marker);
+                    const leader=element('span','pp-leader'),dot=element('span','pp-anchor');leader.setAttribute('aria-hidden','true');dot.setAttribute('aria-hidden','true');lines.push(leader);dots.push(dot);marks.append(leader,dot);
                     const button=element('button','pp-item');button.type='button';
-                    button.append(element('span','pp-number',String(n)),element('span','pp-item-name',item.name),element('span','pp-item-action',item.available?'看價格 ›':'查看狀態 ›'));
-                    button.addEventListener('click',()=>open(item,button));list.append(button);
+                    const name=item.name===item.code?'品項 '+n:item.name;
+                    const desc=element('span','pp-item-name',name);
+                    const right=element('span','pp-item-price',item.price>0?'NT$ '+money(item.price):'價格待確認');
+                    button.append(element('span','pp-number',String(n)),desc,right,element('span','pp-item-action',item.available?'下單 ›':'查看 ›'));
+                    button.addEventListener('click',()=>open({...item,name},button));list.append(button);
                 });
-                stage.append(img,marks);card.append(stage,list);gallery.append(card);
+                marks.append(...markers);stage.append(img,marks);scroll.append(stage);card.append(note,scroll,list);gallery.append(card);
+                function layout(){
+                    if(!img.naturalWidth||!scroll.clientWidth)return;
+                    let width=scroll.clientWidth,ok=false;
+                    for(let pass=0;pass<6;pass++){
+                        stage.style.width=width+'px';
+                        if(layoutPhotoMarkers25151_(stage,items,markers,lines,dots)){ok=true;break;}
+                        width=Math.ceil(width*1.28);
+                    }
+                    marks.style.visibility=ok?'visible':'hidden';note.hidden=ok&&width<=scroll.clientWidth+1;
+                    note.textContent=ok?'價牌密集，可左右滑動照片看完整價格。':'價牌位置密集，請使用下方完整品項價格清單。';
+                }
+                photoLayouts.push(layout);img.addEventListener('load',layout,{once:true});img.src=photo.url;if(img.complete)layout();
             }
             return number;
         }
